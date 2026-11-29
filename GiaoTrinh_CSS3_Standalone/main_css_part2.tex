@@ -3050,7 +3050,495 @@ Muốn triệt tiêu hoàn toàn & Dùng \codeinline{display: flex;} hoặc \cod
 \clearpage
 
 % ==============================================================================
-% 1.7 THUỘC TÍNH BOX-SIZING & CÔNG THỨC TÍNH TOÁN
+% 1.7 CHUYÊN ĐỀ SÂU: CÁCH HOẠT ĐỘNG CỦA OUTLINE & PHỐI HỢP VỚI MARGIN
+% ==============================================================================
+\section{Chuyên Đề Sâu: Cách Hoạt Động Của \csshint{outline} \& Phối Hợp Với \csshint{margin}}
+\label{sec:outline_deep_dive}
+
+Bên cạnh 4 tầng cốt lõi của Box Model (\codeinline{content}, \codeinline{padding}, \codeinline{border}, \codeinline{margin}), CSS còn cung cấp một thuộc tính vẽ viền đặc biệt mang tên \codeinline{outline}. Nắm chắc bản chất của \codeinline{outline} giúp bạn thiết kế trạng thái tương tác (\codeinline{:focus}), cảnh báo lỗi biểu mẫu và tránh các hiểu nhầm tai hại khi phối hợp cùng \codeinline{border} hay \codeinline{margin}.
+
+\subsection{1. \csshint{outline} Là Gì?}
+
+\begin{conceptBox}[Bản Chất Của Thuộc Tính CSS Outline]
+\codeinline{outline} là một \textbf{đường viền vẽ bên ngoài đường viền thật (\codeinline{border})} của phần tử, được thiết kế với 4 đặc tính cốt lõi:
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt, parsep=0pt]
+    \item \textbf{Không ảnh hưởng đến kích thước} hoặc bố cục tổng thể của phần tử.
+    \item \textbf{Không chiếm không gian} trong dòng chảy (\term{layout flow}) của trang web.
+    \item \textbf{Không thể áp dụng riêng từng phía} (\codeinline{top}/\codeinline{right}/\codeinline{bottom}/\codeinline{left}).
+    \item \textbf{Không bị bo tròn theo \codeinline{border-radius}} (theo thiết kế truyền thống của mô hình hộp).
+\end{itemize}
+\end{conceptBox}
+
+\subsection{2. Cách Hoạt Động Của \csshint{outline}}
+
+\subsubsection*{2.1. Vị trí của \codeinline{outline} trong mô hình Box Model}
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt, parsep=0pt]
+    \item \codeinline{outline} nằm ngay \textbf{bên ngoài \codeinline{border}} (vẽ phủ ra phía ngoài, có thể tràn xa hơn cả \codeinline{margin}, nhưng hoàn toàn \textbf{không chiếm không gian}).
+    \item Nó \textbf{không làm thay đổi kích thước thực tế} của phần tử như \codeinline{border} hay \codeinline{padding}.
+\end{itemize}
+
+\begin{browserWindow}[Sơ Đồ Vị Trí Tầng Outline Bao Bọc Bên Ngoài Box Model]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Outline outer ring
+  \fill[successGreen!14, draw=successGreen, line width=2pt, dashed, rounded corners=2pt] (0, 0) rectangle (11.6, 3.6);
+  \node[anchor=north, font=\sffamily\footnotesize\bfseries, text=successGreen!85!black] at (5.8, 3.52) {OUTLINE (Vẽ bên ngoài border -- KHÔNG chiếm diện tích layout)};
+  % Border
+  \fill[dangerRed!14, draw=dangerRed, line width=1.4pt] (0.7, 0.35) rectangle (10.9, 2.95);
+  \node[anchor=north, font=\sffamily\scriptsize\bfseries, text=dangerRed] at (5.8, 2.90) {BORDER (Đường viền thật -- Có chiếm kích thước)};
+  % Padding
+  \fill[warnBorder!18, draw=warnBorder, dashed] (1.45, 0.65) rectangle (10.15, 2.40);
+  \node[anchor=north, font=\sffamily\scriptsize\bfseries, text=warnBorder!90!black] at (5.8, 2.36) {PADDING (Vùng đệm bên trong)};
+  % Content
+  \fill[primaryBlue!20, draw=primaryBlue, thick] (2.3, 0.92) rectangle (9.3, 1.88);
+  \node[font=\sffamily\footnotesize\bfseries, text=primaryBlue] at (5.8, 1.40) {CONTENT (Nội dung cốt lõi)};
+\end{tikzpicture}
+\end{browserWindow}
+
+\begin{noteBox}[Sơ Đồ Văn Bản Minh Họa Nhanh Cấu Trúc Phân Tầng]
+\centering
+\begin{minipage}{0.52\linewidth}
+\ttfamily\small
++-------------------------+\\
+| \hspace*{5.2em} Outline \hspace*{5.2em} |\\
+| \ +-------------------+ \ |\\
+| \ | \hspace*{3.5em} Border \hspace*{3.7em} | \ |\\
+| \ | \ +-------------+ \ | \ |\\
+| \ | \ | \hspace*{1.6em} Padding \hspace*{1.6em} | \ | \ |\\
+| \ | \ | \ +---------+ \ | \ | \ |\\
+| \ | \ | \ | Content | \ | \ | \ |\\
+| \ | \ | \ +---------+ \ | \ | \ |\\
+| \ | \ +-------------+ \ | \ |\\
+| \ +-------------------+ \ |\\
++-------------------------+
+\end{minipage}
+\end{noteBox}
+
+\subsubsection*{2.2. Không làm giãn kích thước phần tử}
+
+Dù bạn khai báo \codeinline{outline: 10px solid red;}, phần tử vẫn giữ nguyên kích thước và vị trí ban đầu, chỉ có thêm một đường viền hiển thị phủ bên ngoài:
+
+\begin{codeWindow}[So Sánh Trực Tiếp: border Làm Phình Kích Thước Vs outline Giữ Nguyên Bố Cục]
+\begin{lstlisting}[language=CSS3]
+/* Se lam to phan tu them 10px moi canh neu khong dung box-sizing */
+.box-border {
+  width: 200px;
+  height: 80px;
+  border: 10px solid red;
+}
+
+/* Se khong lam thay doi kich thuoc hay vi tri phan tu */
+.box-outline {
+  width: 200px;
+  height: 80px;
+  outline: 10px solid red;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{browserWindow}[Kết Quả Giao Diện: border Đẩy Bố Cục Phình To Vs outline Giữ Nguyên 200x80]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Left: border: 10px solid red
+  \node[font=\sffamily\footnotesize\bfseries, text=dangerRed] at (2.8, 2.55) {border: 10px solid red;};
+  \fill[dangerRed] (0.5, 0.65) rectangle (5.1, 2.15);
+  \fill[primaryBlue!18] (0.8, 0.95) rectangle (4.8, 1.85);
+  \node[font=\sffamily\scriptsize\bfseries, text=primaryBlue] at (2.8, 1.40) {Content 200x80};
+  \draw[<->, thick, dangerRed] (0.5, 0.40) -- (5.1, 0.40) node[midway, below=1pt, font=\sffamily\tiny\bfseries, text=dangerRed] {Tổng rộng tăng thành 220px (đẩy layout!)};
+
+  % Right: outline: 10px solid red
+  \node[font=\sffamily\footnotesize\bfseries, text=successGreen] at (9.2, 2.55) {outline: 10px solid red;};
+  % Outer outline visual layer
+  \fill[dangerRed!75] (6.9, 0.65) rectangle (11.5, 2.15);
+  \fill[primaryBlue!18] (7.2, 0.95) rectangle (11.2, 1.85);
+  \draw[dashed, primaryBlue, thick] (7.2, 0.95) rectangle (11.2, 1.85);
+  \node[font=\sffamily\scriptsize\bfseries, text=primaryBlue] at (9.2, 1.40) {Box thực vẫn 200x80};
+  \draw[<->, thick, successGreen] (7.2, 0.40) -- (11.2, 0.40) node[midway, below=1pt, font=\sffamily\tiny\bfseries, text=successGreen] {Layout chiếm đúng 200px (outline chỉ vẽ phủ)};
+\end{tikzpicture}
+\end{browserWindow}
+
+\subsubsection*{2.3. Không bị ảnh hưởng bởi \codeinline{border-radius}}
+
+\begin{codeWindow}[Ví Dụ: Kết Hợp border-radius Với outline]
+\begin{lstlisting}[language=CSS3]
+.box {
+  width: 220px;
+  height: 80px;
+  border: 2px solid #2563eb;
+  border-radius: 20px;
+  outline: 3px solid red;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\noindent \textbf{Kết quả quan sát}: Bạn sẽ thấy đường \codeinline{border} bên trong được bo tròn mềm mại với bán kính \codeinline{20px}, nhưng đường \codeinline{outline} bên ngoài vẫn giữ dáng hình chữ nhật góc vuông (theo hành vi chuẩn cổ điển):
+
+\begin{browserWindow}[Kết Quả Minh Họa: Border Bo Tròn 20px Nằm Trong Outline Vuông]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Rectangular red outline
+  \draw[dangerRed, line width=2pt] (3.0, 0.35) rectangle (8.6, 1.95);
+  % Rounded blue border box inside
+  \fill[primaryBlue!14, draw=primaryBlue, line width=1.4pt, rounded corners=14pt] (3.06, 0.41) rectangle (8.54, 1.89);
+  \node[font=\sffamily\footnotesize\bfseries, text=primaryBlue] at (5.8, 1.15) {.box (border-radius: 20px)};
+  % Callouts
+  \draw[<-, thick, dangerRed] (8.65, 1.90) -- (9.6, 2.05) node[right, font=\sffamily\scriptsize\bfseries, text=dangerRed] {outline góc vuông};
+  \draw[<-, thick, primaryBlue] (8.35, 0.65) -- (9.6, 0.50) node[right, font=\sffamily\scriptsize\bfseries, text=primaryBlue] {border bo tròn 20px};
+\end{tikzpicture}
+\end{browserWindow}
+
+\subsubsection*{2.4. Tác dụng rõ nhất khi \codeinline{:focus} (đặc biệt cho Accessibility)}
+
+\begin{codeWindow}[Ví Dụ: Highlight Ô Nhập Liệu Khi Focus Bằng Phím TAB]
+\begin{lstlisting}[language=CSS3]
+input:focus {
+  outline: 2px solid blue;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\noindent \textbf{Kết quả}: Người dùng nhấn phím \codeinline{TAB} để di chuyển qua các trường nhập liệu sẽ thấy ngay đường viền \codeinline{outline} màu xanh dương xuất hiện rõ nét quanh ô \codeinline{<input>} đang được chọn mà không làm xê dịch hay giật khung biểu mẫu.
+
+\begin{browserWindow}[Kết Quả Giao Diện: Trạng Thái Bình Thường Vs Đang Focus Bằng Phím TAB]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Input 1: Normal
+  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=gray!70!black] at (0.4, 1.55) {Trạng thái mặc định};
+  \fill[white, draw=gray!55, line width=1pt, rounded corners=2pt] (0.4, 0.55) rectangle (5.2, 1.25);
+  \node[anchor=west, text=gray!65, font=\sffamily\footnotesize] at (0.65, 0.90) {Nhập họ và tên...};
+
+  % Arrow TAB
+  \draw[->, thick, primaryBlue] (5.5, 0.90) -- (6.7, 0.90) node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=primaryBlue] {Nhấn TAB};
+
+  % Input 2: Focused with outline: 2px solid blue
+  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=primaryBlue] at (7.0, 1.55) {input:focus \{ outline: 2px solid blue; \}};
+  \draw[blue!85!black, line width=2pt] (6.95, 0.50) rectangle (11.85, 1.30);
+  \fill[white, draw=gray!55, line width=0.8pt] (7.0, 0.55) rectangle (11.8, 1.25);
+  \node[anchor=west, text=black, font=\sffamily\footnotesize] at (7.25, 0.90) {Nguyen Van A|};
+\end{tikzpicture}
+\end{browserWindow}
+
+\subsection{3. \csshint{outline-offset} -- Dịch Chuyển \csshint{outline} Ra Xa Hơn}
+
+Thuộc tính \codeinline{outline-offset} cho phép bạn tạo khoảng cách tách biệt giữa đường \codeinline{border} và đường \codeinline{outline} (đẩy \codeinline{outline} dịch ra xa hơn -- hoặc kéo vào bên trong nếu dùng giá trị âm):
+
+\begin{codeWindow}[Ví Dụ: Tạo Khoảng Hở Nổi Bật Cho Nút Bấm Với outline-offset]
+\begin{lstlisting}[language=CSS3]
+.button {
+  outline: 3px solid red;
+  outline-offset: 5px;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\noindent \textbf{Kết quả}: Đường viền đỏ sẽ nằm \textbf{cách xa \codeinline{border} thêm \codeinline{5px}}, tạo khoảng thở tinh tế giúp nút bấm nổi bật hơn hẳn.
+
+\begin{browserWindow}[Kết Quả Minh Họa: Nút .button Có outline: 3px solid red Và outline-offset: 5px]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Outer red outline separated by offset
+  \draw[dangerRed, line width=2pt] (3.4, 0.35) rectangle (8.2, 1.85);
+  % Inner button
+  \fill[primaryBlue, rounded corners=3pt] (3.75, 0.70) rectangle (7.85, 1.50);
+  \node[text=white, font=\sffamily\footnotesize\bfseries] at (5.8, 1.10) {Đăng Ký Ngay (.button)};
+  % Annotate 5px offset gap
+  \draw[<->, thick, warnBorder] (7.87, 1.10) -- (8.18, 1.10);
+  \draw[<-, thick, warnBorder] (8.02, 1.18) -- (8.8, 1.65) node[right, font=\sffamily\scriptsize\bfseries, text=warnBorder] {outline-offset: 5px};
+  \draw[<-, thick, dangerRed] (8.22, 0.60) -- (8.8, 0.55) node[right, font=\sffamily\scriptsize\bfseries, text=dangerRed] {outline: 3px solid red};
+\end{tikzpicture}
+\end{browserWindow}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.38\linewidth]{figures/css_outline_offset_devtools.png}
+\caption{Quan sát bằng Chrome DevTools khi kết hợp \codeinline{outline} và \codeinline{outline-offset}: xuất hiện khe hở rõ rệt giữa đường \codeinline{border} đỏ và vòng \codeinline{outline} xanh lá bao bên ngoài.}
+\label{fig:css_outline_offset_devtools}
+\end{figure}
+
+\subsection{4. So Sánh \csshint{border} Với \csshint{outline} \& Ứng Dụng Phổ Biến}
+
+Bảng đối chiếu dưới đây là chìa khóa quan trọng nhất để phân biệt rõ khi nào dùng \codeinline{border} và khi nào dùng \codeinline{outline}:
+
+\begin{prettyTableBox}[Bảng So Sánh Toàn Diện: border Vs outline]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{3.8cm} L{4.6cm} Z}
+\rowcolor{primaryBlue}
+\thd{Tính năng} & \thd{\codeinline{border}} & \thd{\codeinline{outline}} \\
+Ảnh hưởng kích thước & \textbf{Có} (làm tăng tổng hộp) & \textbf{Không} (chỉ vẽ phủ ngoài) \\
+Có bo góc được & \textbf{Có} (theo \codeinline{border-radius}) & \textbf{Không} (theo chuẩn cổ điển) \\
+Tách cạnh được & \textbf{Có} (\codeinline{top}/\codeinline{right}/\codeinline{bottom}/\codeinline{left}) & \textbf{Không} (chỉ áp cả 4 cạnh) \\
+Có offset được & \textbf{Không} & \textbf{Có} (nhờ \codeinline{outline-offset}) \\
+Dùng khi nào & Trang trí, đóng khung, chia vùng & Highlight (\codeinline{:focus}, lỗi, cảnh báo) \\
+Kết hợp với \codeinline{padding} & Rất phổ biến & Kết hợp tốt với \codeinline{outline-offset} \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\begin{noteBox}[Ứng Dụng Phổ Biến Của \codeinline{outline} Trong Thực Chiến]
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt, parsep=0pt]
+    \item \textbf{Input focus}: Giúp người dùng (đặc biệt khi thao tác bàn phím) biết chính xác họ đang tương tác với trường nhập liệu nào.
+    \item \textbf{Highlight vùng lỗi}: Vẽ \codeinline{outline} màu đỏ nổi bật khi người dùng nhập sai dữ liệu form.
+    \item \textbf{Hiệu ứng \codeinline{hover}/\codeinline{focus} cho Button}: Tạo điểm nhấn nhẹ nhàng mà tuyệt đối không làm dịch chuyển layout xung quanh.
+\end{itemize}
+\end{noteBox}
+
+\begin{tipBox}[Mẹo Chuyên Sâu: Tạo Hiệu Ứng Giống box-shadow Siêu Nhẹ]
+Nếu bạn muốn tạo hiệu ứng viền sáng bao quanh giống như \codeinline{box-shadow} nhưng không muốn dùng shadow nặng nề, thì \codeinline{outline} kết hợp với \codeinline{outline-offset} là một giải pháp cực nhẹ, rõ ràng và rất dễ kiểm soát.
+\end{tipBox}
+
+\subsection{5. Cơ Chế Tương Tác Giữa \csshint{outline} Và \csshint{margin}}
+
+Một câu hỏi cực kỳ quan trọng khi làm việc với Box Model là: \textit{``Điều gì xảy ra khi độ dày \codeinline{outline} lớn hơn hoặc nhỏ hơn \codeinline{margin}?''}. Hãy xét cả hai kịch bản qua code và ảnh kiểm tra thực tế bằng DevTools:
+
+\subsubsection*{Trường hợp A: Khi \codeinline{outline} lớn hơn \codeinline{margin} (\codeinline{outline > margin})}
+
+\begin{codeWindow}[Ví Dụ A: outline Dày 30px Lớn Hơn margin 10px]
+\begin{lstlisting}[language=CSS3]
+.box {
+  margin: 10px;
+  border: 2px solid red;
+  outline: 30px solid blue;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt, parsep=0pt]
+    \item \textbf{Kết quả}: \codeinline{outline} sẽ \textbf{vẽ tràn ra ngoài cả vùng \codeinline{margin}}, nhưng \textbf{không làm ảnh hưởng đến \codeinline{margin} hay layout xung quanh}.
+    \item Các phần tử khác vẫn đứng cách phần tử này đúng \codeinline{10px}, như thể \codeinline{outline} không hề tồn tại.
+    \item \textbf{Tóm lại}: \codeinline{outline} chỉ là hình ảnh vẽ phủ ra ngoài -- dù lớn tới đâu cũng \textbf{không ``đẩy'' hay ``chen''} vào các khoảng \codeinline{margin}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.38\linewidth]{figures/css_outline_gt_margin_devtools.png}
+\caption{Ảnh DevTools khi \codeinline{outline > margin}: Lớp phủ màu cam bán trong suốt (\codeinline{margin}) nằm lọt vào bên trong viền \codeinline{outline} xanh lá đậm; phần viền xanh thò hẳn ra ngoài ranh giới \codeinline{margin}.}
+\label{fig:css_outline_gt_margin}
+\end{figure}
+
+\begin{browserWindow}[Minh Họa Layout: outline 30px Tràn Qua margin 10px Nhưng Không Đẩy Box Kế Bên]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Box 1 with 30px blue outline
+  \fill[primaryBlue!35] (1.1, 0.35) rectangle (4.5, 2.15);
+  % Margin 10px dashed box around box 1
+  \draw[warnBorder, thick, dashed] (1.45, 0.70) rectangle (4.15, 1.80);
+  % Box 1 actual border+content
+  \fill[white, draw=dangerRed, line width=1.4pt] (1.7, 0.90) rectangle (3.9, 1.60);
+  \node[font=\sffamily\scriptsize\bfseries] at (2.8, 1.25) {.box (m: 10px)};
+  % Adjacent sibling box starts right at margin edge (4.15) - overlapped by outline!
+  \fill[gray!22, draw=gray!70, thick] (4.15, 0.90) rectangle (6.7, 1.60);
+  \node[font=\sffamily\scriptsize\bfseries, text=gray!80!black] at (5.42, 1.25) {Phần tử kế bên};
+  % Annotations
+  \draw[<->, thick, warnBorder] (3.90, 1.95) -- (4.15, 1.95) node[above=2pt, font=\sffamily\tiny\bfseries, text=warnBorder] {margin thật: 10px};
+  \draw[<-, thick, primaryBlue] (4.45, 0.60) -- (5.5, 0.45) node[right, font=\sffamily\scriptsize\bfseries, text=primaryBlue] {outline 30px vẽ đè qua phần tử kế bên!};
+\end{tikzpicture}
+\end{browserWindow}
+
+\subsubsection*{Trường hợp B: Khi \codeinline{margin} lớn hơn \codeinline{outline} (\codeinline{margin > outline})}
+
+\begin{codeWindow}[Ví Dụ B: margin 50px Lớn Hơn outline 10px]
+\begin{lstlisting}[language=CSS3]
+.box {
+  margin: 50px;
+  border: 2px solid red;
+  outline: 10px solid green;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt, parsep=0pt]
+    \item \textbf{Kết quả}: \codeinline{margin: 50px;} tạo khoảng cách rộng rãi xung quanh phần tử.
+    \item \codeinline{outline: 10px solid green;} hiển thị sát bên ngoài \codeinline{border} (và có thể dịch thêm với \codeinline{outline-offset}).
+    \item Phần tử khác vẫn đứng cách xa đúng \codeinline{50px}, còn toàn bộ \codeinline{outline} nằm gọn gàng bên trong vùng đệm \codeinline{margin} đó.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.38\linewidth]{figures/css_margin_gt_outline_devtools.png}
+\caption{Ảnh DevTools khi \codeinline{margin > outline}: Vùng \codeinline{margin} màu cam nhạt rộng lớn bao trọn hoàn toàn đường \codeinline{outline} xanh lá nằm sát mép ngoài \codeinline{border} đỏ.}
+\label{fig:css_margin_gt_outline}
+\end{figure}
+
+\begin{prettyTableBox}[Bảng Kết Luận Tổng Quát Về Tương Tác Outline \& Margin]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{3.8cm} L{4.5cm} Z}
+\rowcolor{primaryBlue}
+\thd{So sánh} & \thd{Tác động đến layout?} & \thd{Có thể đè lên nhau không?} \\
+\codeinline{outline > margin} & \textbf{Không} & \textbf{Có} -- \codeinline{outline} vẽ chồng đè lên vùng \codeinline{margin} \\
+\codeinline{margin > outline} & \textbf{Có} (đẩy cách xa thật sự) & \textbf{Có} -- nhưng \codeinline{outline} chỉ là hiệu ứng nằm gọn trong vùng \codeinline{margin} \\
+\codeinline{outline} có chiếm chỗ? & \textbf{Không} & \textbf{Không} làm thay đổi vị trí hay kích thước khối \\
+\codeinline{margin} có chiếm chỗ? & \textbf{Có} (ảnh hưởng trực tiếp đến bố cục xung quanh) & Giữ khoảng cách thật với các phần tử lân cận \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsection{6. Lưu Ý Sống Còn Khi Sử Dụng \csshint{outline} Và Phối Hợp Với \csshint{margin}}
+
+\begin{warnBox}[Sáu Lưu Ý Quan Trọng Khi Dùng \codeinline{outline} Trong CSS]
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt, parsep=0pt]
+    \item \textbf{\codeinline{outline} không chiếm không gian}: Không ảnh hưởng đến kích thước phần tử (khác với \codeinline{border}), không làm thay đổi layout hay đẩy các phần tử khác ra.
+    \item \textbf{\codeinline{outline} vẽ đè lên vùng ngoài phần tử}: Có thể vẽ đè lên cả \codeinline{margin} hoặc phần tử khác gần đó nếu thiếu khoảng trống. Để tránh chồng chéo xấu, nên cân nhắc dùng \codeinline{outline-offset} hoặc tạo khoảng \codeinline{margin} đủ rộng.
+    \item \textbf{Không thể bo góc \codeinline{outline}}: Không bị ảnh hưởng bởi \codeinline{border-radius}; theo cơ chế cổ điển luôn giữ dáng hình chữ nhật ngay cả khi \codeinline{border} bo góc.
+    \item \textbf{Không thể gán \codeinline{outline} cho từng phía (\codeinline{top}/\codeinline{right}/\codeinline{bottom}/\codeinline{left})}: Khác với \codeinline{border}, \codeinline{outline} chỉ dùng 1 dòng áp dụng toàn bộ 4 cạnh -- không có \codeinline{outline-top} hay \codeinline{outline-left}.
+    \item \textbf{Thường dùng để highlight focus}: Rất hay dùng cho \codeinline{:focus}, \codeinline{:hover}, hoặc khi báo lỗi form (\codeinline{input:focus \{ outline: 2px solid blue; \}}).
+    \item \textbf{Khác biệt nhỏ giữa các trình duyệt}: Một số trình duyệt có thể render \codeinline{outline} hơi khác nhau, đặc biệt khi kết hợp với \codeinline{outline-offset}.
+\end{enumerate}
+\end{warnBox}
+
+\begin{codeWindow}[Lưu Ý Cú Pháp Hợp Lệ Vs Không Tồn Tại Của outline]
+\begin{lstlisting}[language=CSS3]
+.card {
+  outline: 3px solid red;     /* HOP LE: ap dung dong bo ca 4 phia */
+  /* outline-top: 3px solid;     LOI: thuoc tinh nay KHONG TON TAI! */
+}
+
+input:focus {
+  outline: 2px solid blue;    /* Chuan highlight khi focus bang ban phim */
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{noteBox}[Hai Lưu Ý Quan Trọng Khi Phối Hợp \codeinline{outline} Với \codeinline{margin}]
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt, parsep=0pt]
+    \item \textbf{\codeinline{outline} và \codeinline{margin} hoàn toàn độc lập, không ảnh hưởng lẫn nhau}: Dù \codeinline{outline} lớn hơn \codeinline{margin}, nó chỉ vẽ phủ lên vùng \codeinline{margin} chứ tuyệt đối không làm thay đổi giá trị \codeinline{margin} thực tế.
+    \item \textbf{Tránh hiểu nhầm khi debug giao diện}: Khi thấy \codeinline{outline} chạm hoặc đè lên phần tử khác, \textbf{không phải do \codeinline{margin} bị mất}, mà là do \codeinline{outline} đang vẽ phủ tràn ra ngoài. Hãy luôn mở \textbf{DevTools (\codeinline{F12})} để soi rõ từng lớp: \codeinline{content}, \codeinline{padding}, \codeinline{border}, \codeinline{margin}, và \codeinline{outline}.
+\end{enumerate}
+\end{noteBox}
+
+\begin{prettyTableBox}[Bảng Kết Luận Đối Chiếu Cuối Cùng: margin Vs outline]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{2.5cm} L{2.8cm} L{2.8cm} L{3.0cm} Z}
+\rowcolor{primaryBlue}
+\thd{Thuộc tính} & \thd{Ảnh hưởng layout?} & \thd{Chiếm không gian?} & \thd{Vẽ từng phía?} & \thd{Bị bo góc?} \\
+\codeinline{margin} & \textbf{Có} & \textbf{Có} & \textbf{Có} & Không áp dụng \\
+\codeinline{outline} & \textbf{Không} & \textbf{Không} & \textbf{Không} & \textbf{Không} \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsection{7. Gỡ Lỗi Thực Chiến: Tại Sao Mép Trái \& Mép Trên Của \csshint{outline} Bị Cắt Khuất?}
+
+\begin{warnBox}[Hiện Tượng Lỗi \& Nguyên Nhân Kỹ Thuật Chính]
+\textbf{Hiện tượng}: Khi đặt một đường \codeinline{outline} rất dày (ví dụ \codeinline{70px}), bạn thấy \textbf{mép trái và mép trên của \codeinline{outline} không hiển thị đầy đủ \codeinline{70px}}, trông như bị cắt bớt hoặc đè lên tiêu đề phía trên.
+
+\vspace{4pt}
+\textbf{Nguyên nhân chính}: Do \codeinline{outline} vẽ phủ bên ngoài phần tử mà không đẩy bố cục, nên nếu phần tử nằm quá sát \textbf{mép khung nhìn (\term{viewport})} của trình duyệt hoặc mép phần tử cha không đủ chỗ trống, phần \codeinline{outline} vượt biên sẽ bị \textbf{tràn ra ngoài và bị cắt cụt}.
+\end{warnBox}
+
+\subsubsection*{Giả lập tình huống gây lỗi thực tế}
+
+\begin{codeWindow}[Giả Lập Lỗi: outline: 70px Quá Lớn So Với margin: 20px]
+\begin{lstlisting}[language=HTML5]
+<body>
+  <h1>Tuhoc</h1>
+  <div class="box">Tu hoc</div>
+</body>
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[language=CSS3]
+.box {
+  width: 200px;
+  height: 200px;
+  margin: 20px;
+  border: 2px solid red;
+  outline: 70px solid green;
+  background: white;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\noindent \textbf{Phân tích tình huống}:
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt, parsep=0pt]
+    \item \codeinline{.box} chỉ có \codeinline{margin: 20px;}, nhưng \codeinline{outline: 70px;} lại lớn hơn rất nhiều, nên bị tràn vượt qua mép trái và mép trên của \codeinline{body} $\rightarrow$ trình duyệt \textbf{không có đủ không gian} bên trái/trên để hiển thị trọn vẹn \codeinline{70px}.
+    \item Đặc biệt, ở mép trên \codeinline{outline} dễ bị che khuất bởi \term{margin collapse}, sát mép trên \codeinline{body}, hoặc vẽ đè lên phần chữ của thẻ \codeinline{<h1>Tuhoc</h1>} nằm ngay phía trên.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.38\linewidth]{figures/css_outline_70px_clipped_viewport.png}
+\caption{Ảnh kết quả thực tế khi chạy đoạn code giả lập: Mép trái của vòng \codeinline{outline: 70px solid green} bị cắt mỏng rõ rệt so với mép phải/dưới, còn mép trên vẽ đè thẳng lên phần chân chữ \textbf{Tuhoc}.}
+\label{fig:css_outline_70px_clipped}
+\end{figure}
+
+\subsubsection*{Hai cách khắc phục triệt để}
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=3.5pt, parsep=0pt]
+    \item \textbf{Cách 1 -- Thêm \codeinline{padding} hoặc \codeinline{margin} đủ lớn cho \codeinline{body}}: Tạo khoảng không gian dư dả (ví dụ \codeinline{100px}) để đảm bảo \codeinline{outline} có đủ chỗ hiển thị tròn trịa cả \codeinline{70px} ở đủ 4 phía.
+    \item \textbf{Cách 2 -- Dùng \codeinline{box-shadow} thay cho \codeinline{outline}}: Thuộc tính \codeinline{box-shadow: 0 0 0 70px green;} có thể thay thế \codeinline{outline} khi bạn muốn tạo viền màu dày bên ngoài, dễ kiểm soát hiển thị hơn (đồng thời hỗ trợ bo góc theo \codeinline{border-radius} cực đẹp).
+\end{enumerate}
+
+\begin{codeWindow}[Hai Giải Pháp Khắc Phục Lỗi Outline Bị Cắt Mép]
+\begin{lstlisting}[language=CSS3]
+/* Cach 1: Tang khong gian trong cho body (dung padding hoac margin) */
+body {
+  padding: 100px; /* Hoac: margin: 100px; */
+}
+
+/* Cach 2: Thay the bang box-shadow voi do mo 0 va do lan 70px */
+.box {
+  box-shadow: 0 0 0 70px green;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{browserWindow}[So Sánh Kết Quả: Trước Khi Sửa (Bị Cắt Mép) Vs Sau Khi Thêm body \{ padding: 100px; \}]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Left: Clipped at viewport edge
+  \node[font=\sffamily\footnotesize\bfseries, text=dangerRed] at (2.7, 3.05) {TRƯỚC SỬA (Tràn mép viewport)};
+  \draw[fill=gray!6, draw=gray!55, thick] (0.2, 0.2) rectangle (5.2, 2.75);
+  \node[anchor=west, font=\sffamily\footnotesize\bfseries] at (0.35, 2.52) {Tuhoc};
+  % Clipped green outline hitting left wall (0.2) and overlapping Tuhoc
+  \fill[green!55!black] (0.2, 0.45) rectangle (4.0, 2.42);
+  \fill[white, draw=dangerRed, thick] (0.65, 0.95) rectangle (3.15, 1.95);
+  \node[anchor=north west, font=\sffamily\scriptsize] at (0.72, 1.88) {Tu hoc};
+  \draw[<-, thick, dangerRed] (0.38, 1.45) -- (0.38, 0.10) node[below, font=\sffamily\tiny\bfseries, text=dangerRed] {Mép trái bị cắt cụt!};
+
+  % Arrow
+  \draw[->, line width=1.5pt, primaryBlue] (5.5, 1.5) -- (6.3, 1.5);
+
+  % Right: Fixed with body padding: 100px
+  \node[font=\sffamily\footnotesize\bfseries, text=successGreen] at (9.3, 3.05) {SAU SỬA (body \{ padding: 100px; \})};
+  \draw[fill=gray!6, draw=gray!55, thick] (6.6, 0.2) rectangle (12.0, 2.75);
+  \draw[dashed, primaryBlue!60] (7.2, 0.45) rectangle (11.4, 2.55);
+  % Even 4-sided green outline cleanly inside viewport
+  \fill[green!55!black] (7.55, 0.58) rectangle (11.05, 2.38);
+  \fill[white, draw=dangerRed, thick] (8.15, 0.98) rectangle (10.45, 1.98);
+  \node[anchor=north west, font=\sffamily\scriptsize] at (8.22, 1.92) {Tu hoc};
+  \node[font=\sffamily\tiny\bfseries, text=successGreen] at (9.3, 0.34) {Đủ 70px đều cả 4 cạnh, không bị cắt!};
+\end{tikzpicture}
+\end{browserWindow}
+
+\begin{prettyTableBox}[Bảng Tổng Kết Gỡ Lỗi Outline Bị Cắt Mép]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{3.8cm} L{4.6cm} Z}
+\rowcolor{primaryBlue}
+\thd{Vấn đề bạn gặp} & \thd{Nguyên nhân kỹ thuật} & \thd{Cách xử lý} \\
+Outline không đủ mép trái / trên & Bị tràn ra ngoài khung hiển thị (\term{viewport}) hoặc bị \codeinline{body} cắt & Tăng \codeinline{margin}/\codeinline{padding} cho \codeinline{body}, hoặc dùng \codeinline{box-shadow} \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsection{8. Đọc Thêm: Chuẩn Trình Duyệt Hiện Đại Cho \csshint{outline} \& \csshint{:focus-visible} (Phần Bổ Sung)}
+
+\begin{tipBox}[Cập Nhật Kiến Thức Modern CSS \& Accessibility Về Outline]
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt, parsep=0pt]
+    \item \textbf{Hành vi \codeinline{outline} + \codeinline{border-radius} trên trình duyệt đời mới}: Dù theo thiết kế truyền thống \codeinline{outline} luôn vuông góc, nhưng từ chuẩn CSS UI Level 4 (Chrome 94+, Firefox 88+, Safari 16.4+), các trình duyệt hiện đại đã nâng cấp để \codeinline{outline} \textbf{tự động uốn cong theo \codeinline{border-radius}} giúp giao diện đồng bộ hơn. Nếu cần hỗ trợ trình duyệt rất cũ, hãy dùng \codeinline{box-shadow: 0 0 0 3px ...;}.
+    \item \textbf{Đừng bao giờ viết \codeinline{outline: none;} tùy tiện}: Xóa sạch \codeinline{outline} trên \codeinline{:focus} sẽ làm người khuyết tật hoặc người dùng bàn phím (\codeinline{TAB}) bị ``mù vị trí'' trên trang web. Thay vào đó, hãy dùng giả lớp chuẩn hiện đại \codeinline{:focus-visible} để \textbf{chỉ hiện \codeinline{outline} khi điều hướng bằng bàn phím} và ẩn đi khi người dùng bấm chuột bình thường!
+\end{itemize}
+\end{tipBox}
+
+\begin{codeWindow}[Best Practice Hiện Đại: Dùng :focus-visible Thay Vì Xóa Sạch outline]
+\begin{lstlisting}[language=CSS3]
+/* Chi hien outline dep khi nguoi dung dieu huong bang phim TAB */
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\clearpage
+
+% ==============================================================================
+% 1.8 THUỘC TÍNH BOX-SIZING & CÔNG THỨC TÍNH TOÁN
 % ==============================================================================
 \section{Thuộc Tính \csshint{box-sizing} \& Công Thức Tính Tổng Kích Thước Hộp}
 \label{sec:box_sizing_deep_dive}
