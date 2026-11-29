@@ -2534,7 +2534,98 @@ Thiết kế nổi bật & Làm hình ảnh, icon, hoặc tiêu đề nhô lệc
 \end{tikzpicture}
 \end{browserWindow}
 
-\subsubsection{e) Lưu ý sống còn \& Mẹo sử dụng \codeinline{margin} âm an toàn}
+\subsubsection{e) Ví dụ thực tế 1 \& 2: Xếp Chồng Avatar Thành Viên \& Avatar Đè Ảnh Bìa Profile}
+
+Đoạn mã HTML + CSS dưới đây triển khai hiệu ứng sắp xếp chuỗi ảnh đại diện (\term{Avatar Stack}) chồng lên nhau theo chiều ngang -- một mẫu giao diện cực kỳ phổ biến trong các UI kiểu ``danh sách người tham gia'', ``nhóm thành viên'', hay thanh tương tác trên mạng xã hội:
+
+\begin{codeWindow}[HTML \& CSS: Hiệu Ứng Xếp Chồng Avatar Theo Chiều Ngang]
+\begin{lstlisting}[language=HTML]
+<div class="content">
+    <img src="avatar/avatar1.webp" alt="Vo anh 1" class="avatar">
+    <img src="./avatar/avatar2.webp" alt="Vo anh 2" class="avatar">
+    <img src="./avatar/avatar3.webp" alt="Vo anh 3" class="avatar">
+</div>
+\end{lstlisting}
+\begin{lstlisting}[language=CSS3]
+.avatar {
+    width: 200px;
+    height: 200px;
+    border: 3px solid blue;
+    border-radius: 50%;
+    margin-left: -70px; /* De len anh phia truoc */
+}
+.avatar:first-child {
+    margin-left: 0; /* Anh dau tien khong bi keo sang trai */
+}
+.content {
+    background-color: yellow;
+    padding: 20px;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/css_margin_neg_avatar_stack.jpg}
+\caption{Kết Quả Thực Tế Trên Trình Duyệt: Chuỗi 3 Avatar Tròn Xếp Chồng Ngang Nhờ \codeinline{margin-left: -70px} Kết Hợp \codeinline{:first-child}}
+\label{fig:css_margin_neg_avatar_stack}
+\end{figure}
+
+Ba hình ảnh được đặt trong một thẻ \codeinline{<div>} chứa (\codeinline{.content}) và cùng dùng chung lớp \codeinline{.avatar} để đồng bộ kích thước và hình dáng. Bảng dưới đây phân tích vai trò từng thuộc tính:
+
+\begin{prettyTableBox}[Phân Tích Hiệu Ứng Xếp Chồng Avatar Bằng Margin Âm]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{4.2cm} Z}
+\rowcolor{primaryBlue}
+\thd{Thuộc Tính / Bộ Chọn} & \thd{Tác Dụng Cụ Thể} \\
+\codeinline{border-radius: 50\%} & Bo tròn hoàn toàn hình ảnh thành hình tròn (do \codeinline{width === height}). \\
+\codeinline{margin-left: -70px} & Kéo từng ảnh phía sau dịch sang trái $70\text{px}$ để chồng đè lên ảnh đứng trước nó. \\
+\codeinline{:first-child} & Giữ \codeinline{margin-left: 0} cho ảnh đầu tiên để nó cố định vị trí, không bị kéo lệch tràn ra ngoài lề trái khung chứa. \\
+\codeinline{border: 3px solid blue} & Tạo đường viền xanh bao quanh giúp phân tách ranh giới giữa các ảnh chồng lên nhau rõ ràng hơn. \\
+\codeinline{.content} & Cung cấp màu nền vàng (\codeinline{yellow}) và khoảng đệm \codeinline{padding: 20px} giúp dễ quan sát bố cục tổng thể. \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\begin{noteBox}[Minh Họa Bố Cục Xếp Lớp Ngang \& Tổng Kết Nhanh]
+Cơ chế xếp lớp khi ảnh sau chồng lên ảnh trước một phần tạo hiệu ứng chiều sâu:
+\vspace{3pt}
+\begin{center}
+\fcolorbox{primaryBlue!35}{white}{%
+\begin{minipage}{0.65\linewidth}
+\ttfamily\small
+[avatar1]\\
+\hspace*{2.2em}[avatar2]\\
+\hspace*{4.4em}[avatar3]
+\end{minipage}%
+}
+\end{center}
+\vspace{3pt}
+\textbf{Tổng kết nhanh}: Hiệu ứng chồng ảnh avatar kết hợp \codeinline{border-radius}, \codeinline{margin-left} âm và \codeinline{:first-child} giúp tạo giao diện đẹp, chuyên nghiệp cho danh sách thành viên; đồng thời rất dễ mở rộng thêm bằng \codeinline{animation}, \codeinline{transform: scale(...)}, \codeinline{z-index} (nổi lên khi hover) và thiết kế Responsive.
+\end{noteBox}
+
+\textbf{Ứng dụng thực tế mở rộng -- Avatar Profile nổi đè lên Ảnh Bìa (\term{Cover Banner})}:
+Một ứng dụng kinh điển khác của \codeinline{margin-top} âm trong hầu hết các trang cá nhân hiện đại (Facebook, LinkedIn, Portfolio) là kéo ảnh đại diện tròn trồi lên đè nửa người vào ảnh bìa phía trên bằng \codeinline{margin-top: -60px;}:
+
+\begin{codeWindow}[CSS Minh Họa: Kéo Avatar Profile Đè Lên Ảnh Bìa Với margin-top Âm]
+\begin{lstlisting}[language=CSS3]
+.avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 4px solid white;
+    margin-top: -60px; /* Dich chuyen len tren de vao giua mep anh bia */
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/css_margin_neg_profile_banner.jpg}
+\caption{Ứng Dụng Thực Chiến Trên Trang Cá Nhân: Dùng \codeinline{margin-top} Âm Để Kéo Ảnh Đại Diện Tròn Đè Lên Nửa Mép Ảnh Bìa Phía Trên}
+\label{fig:css_margin_neg_profile_banner}
+\end{figure}
+
+\subsubsection{f) Lưu ý sống còn \& Mẹo sử dụng \codeinline{margin} âm an toàn}
 
 \begin{prettyTableBox}[3 Rủi Ro Phổ Biến Khi Sử Dụng Margin Âm]
 \rowcolors{2}{white}{primaryBlue!4}
