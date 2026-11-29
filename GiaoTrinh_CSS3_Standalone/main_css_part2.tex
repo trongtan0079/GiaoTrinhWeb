@@ -319,7 +319,25 @@
 }
 
 \lstdefinelanguage{CSS3}{
-    keywords={color, background, background-color, border, border-radius, padding, margin, margin-bottom, font-weight, font-size, display, flex, grid, width, height, appearance, box-sizing, outline, outline-offset, box-shadow},
+    alsoletter={-},
+    keywords={
+        color, background, background-color, background-image, background-size, background-position, background-repeat,
+        border, border-radius, border-width, border-style, border-color,
+        border-top, border-right, border-bottom, border-left,
+        border-top-width, border-top-style, border-top-color,
+        border-right-width, border-right-style, border-right-color,
+        border-bottom-width, border-bottom-style, border-bottom-color,
+        border-left-width, border-left-style, border-left-color,
+        border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius,
+        padding, padding-top, padding-right, padding-bottom, padding-left, padding-inline, padding-block,
+        margin, margin-top, margin-right, margin-bottom, margin-left, margin-inline, margin-block,
+        font, font-family, font-weight, font-size, font-style, line-height, text-align, text-decoration,
+        display, flex, grid, justify-content, align-items, gap, float, clear,
+        width, height, min-width, max-width, min-height, max-height,
+        position, top, right, bottom, left, z-index,
+        overflow, overflow-x, overflow-y, visibility, opacity,
+        appearance, box-sizing, outline, outline-offset, box-shadow, transform, transition, cursor
+    },
     keywordstyle=\color{primaryBlue}\bfseries,
     sensitive=false,
     comment=[s]{/*}{*/},
@@ -2659,14 +2677,17 @@ div {
         \item Ngược lại, \codeinline{padding} \textbf{TUYỆT ĐỐI KHÔNG ĐƯỢC ÂM}! Theo chuẩn W3C, mọi giá trị âm cho padding đều bị coi là lỗi cú pháp và trình duyệt sẽ bỏ qua toàn bộ giá trị đó.
     \end{itemize}
     \item \textbf{Hiện tượng hợp nhất lề dọc (Margin Collapsing)}: Khi hai phần tử khối (\term{block-level}) đứng kề nhau theo phương dọc, lề dưới của phần tử trên và lề trên của phần tử dưới sẽ \textbf{không cộng dồn}, mà bị gộp lại và chỉ lấy giá trị lề lớn nhất!
-    \item \textbf{Chuẩn thiết lập Reset toàn cầu}: Để việc tính toán kích thước giao diện luôn nhất quán và không bị lỗi vỡ layout khi thêm padding hay border, quy tắc bắt buộc trong mọi dự án công nghiệp là đặt reset ngay đầu file CSS:
+    \item \textbf{Chuẩn thiết lập Reset toàn cầu}: Để việc tính toán kích thước giao diện luôn nhất quán và không bị lỗi vỡ layout khi thêm padding hay border, quy tắc bắt buộc trong mọi dự án công nghiệp là đặt đoạn mã reset dưới đây ngay đầu file CSS:
+\end{enumerate}
+\end{warnBox}
+
+\begin{codeWindow}[Thiết Lập Reset Box-Sizing Toàn Cục Chuẩn Công Nghiệp]
 \begin{lstlisting}[language=CSS3]
 *, *::before, *::after {
     box-sizing: border-box;
 }
 \end{lstlisting}
-\end{enumerate}
-\end{warnBox}
+\end{codeWindow}
 
 \clearpage
 
@@ -3554,15 +3575,18 @@ Khi bạn thiết lập \codeinline{width} hoặc \codeinline{height} cố đị
 \subsection{Lời Khuyên Quan Trọng \& Thiết Lập Reset Toàn Cục Chuẩn}
 \label{subsec:global_box_sizing_recommendation}
 
-\begin{tipBox}[Quy Tắc Vàng Khởi Đầu Cho Mọi Dự Án Web Hiện Đại]
-Trong hầu hết mọi dự án web hiện đại (từ website cá nhân cho tới các ứng dụng doanh nghiệp quy mô lớn), bạn nên \textbf{luôn luôn bắt đầu bằng việc thiết lập \codeinline{box-sizing: border-box;} cho tất cả các phần tử} trong tệp tin CSS reset hoặc stylesheet toàn cục:
-
+\begin{codeWindow}[Thiết Lập Reset Toàn Cục Cho Mọi Dự Án Web Hiện Đại]
 \begin{lstlisting}[language=CSS3]
 *, *::before, *::after {
     box-sizing: border-box;
 }
 \end{lstlisting}
+\end{codeWindow}
 
+\begin{tipBox}[Quy Tắc Vàng Khởi Đầu Cho Mọi Dự Án Web Hiện Đại]
+Trong hầu hết mọi dự án web hiện đại (từ website cá nhân cho tới các ứng dụng doanh nghiệp quy mô lớn), bạn nên \textbf{luôn luôn bắt đầu bằng việc thiết lập \codeinline{box-sizing: border-box;} cho tất cả các phần tử} trong tệp tin CSS reset hoặc stylesheet toàn cục như khung mã nguồn phía trên.
+
+\vspace{4pt}
 \textbf{Lợi ích thực tế}: Thiết lập này sẽ giúp bạn quản lý kích thước các phần tử một cách trực quan và dễ dàng hơn rất nhiều. Mọi con số \codeinline{width} và \codeinline{height} bạn đặt ra sẽ luôn đúng tuyệt đối với diện tích chiếm chỗ trên màn hình, loại bỏ vĩnh viễn những lỗi tính toán sai lệch kích thước gây vỡ bố cục khi thêm \codeinline{padding} và \codeinline{border}.
 \end{tipBox}
 
@@ -4051,7 +4075,7 @@ Khi sử dụng \codeinline{max-height}, phần tử sẽ co giãn nhịp nhàng
 
 Một lỗi rất phổ biến mà nhiều lập trình viên mới gặp phải là khai báo đồng thời cả \codeinline{height} và \codeinline{max-height} cùng một con số:
 
-\begin{warnBox}[Cạm Bẫy: Vô Hiệu Hóa max-height Khi Dùng Chung Với height Cố Định]
+\begin{codeWindow}[Ví Dụ Cạm Bẫy: Khai Báo Đồng Thời height Cố Định Và max-height]
 \begin{lstlisting}[language=CSS3]
 .MAX {
     background: red;
@@ -4061,6 +4085,9 @@ Một lỗi rất phổ biến mà nhiều lập trình viên mới gặp phải
     font-size: 20px;
 }
 \end{lstlisting}
+\end{codeWindow}
+
+\begin{warnBox}[Cạm Bẫy: Vô Hiệu Hóa max-height Khi Dùng Chung Với height Cố Định]
 \textbf{Nguyên nhân}: Khi bạn đã ấn định \codeinline{height: 300px;}, phần tử đã bị khóa cứng ở $300\text{px}$. Do đó, việc đặt thêm \codeinline{max-height: 300px;} là hoàn toàn dư thừa vì phần tử không còn khả năng co giãn nữa!
 \end{warnBox}
 
