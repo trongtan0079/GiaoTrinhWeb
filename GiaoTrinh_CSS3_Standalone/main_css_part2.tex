@@ -2794,6 +2794,37 @@ Một âm, một dương & \textbf{Cộng đại số lại với nhau}. Ví d�
 \end{lstlisting}
 \end{codeWindow}
 
+\begin{browserWindow}[Minh Họa Kết Quả Giao Diện Của Cả 3 Cách Khắc Phục Margin Collapse]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Panel 1: padding-top: 1px
+  \node[font=\sffamily\footnotesize\bfseries, text=primaryBlue] at (1.9, 3.15) {Cách 1: padding-top: 1px};
+  \fill[yellow!35!white, draw=warnBorder, rounded corners=1.5pt] (0, 0.2) rectangle (3.8, 2.85);
+  \fill[primaryBlue!75] (0.02, 2.75) rectangle (3.78, 2.85);
+  \node[font=\sffamily\tiny\bfseries, text=primaryBlue, fill=white, inner sep=1pt] at (1.9, 2.55) {Vách ngăn padding 1px};
+  \draw[<->, thick, dangerRed] (1.9, 2.40) -- (1.9, 1.55) node[midway, right=2pt, font=\sffamily\tiny\bfseries, text=dangerRed] {50px giữ trong cha};
+  \fill[green!30!white, draw=green!55!black] (0.15, 0.35) rectangle (3.65, 1.52);
+  \node[font=\sffamily\scriptsize\bfseries] at (1.9, 0.93) {.child};
+
+  % Panel 2: overflow: hidden (BFC)
+  \node[font=\sffamily\footnotesize\bfseries, text=secondaryTeal] at (6.1, 3.15) {Cách 2: overflow: hidden};
+  \fill[yellow!35!white, draw=secondaryTeal, thick, dashed, rounded corners=1.5pt] (4.2, 0.2) rectangle (8.0, 2.85);
+  \node[font=\sffamily\tiny\bfseries, text=secondaryTeal, fill=white, inner sep=1pt] at (6.1, 2.60) {Khung BFC độc lập};
+  \draw[<->, thick, secondaryTeal] (6.1, 2.42) -- (6.1, 1.55) node[midway, right=2pt, font=\sffamily\tiny\bfseries, text=secondaryTeal] {50px không tràn};
+  \fill[green!30!white, draw=green!55!black] (4.35, 0.35) rectangle (7.85, 1.52);
+  \node[font=\sffamily\scriptsize\bfseries] at (6.1, 0.93) {.child};
+
+  % Panel 3: display: flex (column)
+  \node[font=\sffamily\footnotesize\bfseries, text=successGreen] at (10.3, 3.15) {Cách 3: display: flex};
+  \fill[yellow!35!white, draw=successGreen, thick, rounded corners=1.5pt] (8.4, 0.2) rectangle (12.2, 2.85);
+  \fill[red!70!black] (8.55, 1.90) rectangle (12.05, 2.55);
+  \node[text=white, font=\sffamily\scriptsize\bfseries] at (10.3, 2.225) {Box1 (mb: 40px)};
+  \draw[<->, thick, successGreen!80!black] (10.3, 1.88) -- (10.3, 1.05) node[midway, fill=yellow!25!white, inner sep=1pt, font=\sffamily\tiny\bfseries, text=successGreen!80!black] {40 + 20 = 60px (cộng dồn!)};
+  \fill[green!60!black] (8.55, 0.38) rectangle (12.05, 1.02);
+  \node[text=white, font=\sffamily\scriptsize\bfseries] at (10.3, 0.70) {Box2 (mt: 20px)};
+\end{tikzpicture}
+\end{browserWindow}
+
 \subsubsection*{Ví dụ tổng hợp (HTML + CSS) \& Kết quả trực quan}
 
 \begin{codeWindow}[Ví Dụ Tổng Hợp: Khắc Phục Collapse Cha -- Con Bằng overflow: hidden]
@@ -2936,20 +2967,35 @@ Cách sửa đơn giản? & Dùng \codeinline{overflow}, \codeinline{padding}, \
 \end{lstlisting}
 \end{codeWindow}
 
-\begin{browserWindow}[Kết Quả Sau Khi Cải Tiến Bằng display: inline-block; padding: 10px;]
+\begin{browserWindow}[So Sánh Kết Quả Giao Diện: Cách 1 (inline-block) Vs Cách 2 (Đổi Sang <div>)]
 \centering
 \begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Left: Method 1 (inline-block + padding: 10px)
+  \node[font=\sffamily\footnotesize\bfseries, text=primaryBlue] at (2.8, 2.85) {Cách 1: span + inline-block};
+  \draw[fill=gray!6, draw=gray!45, rounded corners=2pt] (0, 0.1) rectangle (5.6, 2.55);
   % Box 1
-  \fill[red!75!black, rounded corners=1.5pt] (0, 0.3) rectangle (1.6, 1.15);
-  \node[text=white, font=\sffamily\footnotesize\bfseries] at (0.8, 0.725) {Box1};
+  \fill[red!75!black, rounded corners=1.5pt] (0.35, 1.45) rectangle (1.95, 2.25);
+  \node[text=white, font=\sffamily\footnotesize\bfseries] at (1.15, 1.85) {Box1};
   % Horizontal margin gap 30px
-  \draw[<->, thick, primaryBlue] (1.65, 0.725) -- (3.05, 0.725) node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=primaryBlue] {10px + 20px = 30px};
+  \draw[<->, thick, primaryBlue] (2.0, 1.85) -- (3.6, 1.85) node[midway, above=2pt, font=\sffamily\tiny\bfseries, text=primaryBlue] {10 + 20 = 30px};
   % Box 2
-  \fill[green!65!black, rounded corners=1.5pt] (3.1, 0.3) rectangle (4.7, 1.15);
-  \node[text=white, font=\sffamily\footnotesize\bfseries] at (3.9, 0.725) {Box2};
+  \fill[green!65!black, rounded corners=1.5pt] (3.65, 1.45) rectangle (5.25, 2.25);
+  \node[text=white, font=\sffamily\footnotesize\bfseries] at (4.45, 1.85) {Box2};
   % Bottom margin indicator now working
-  \draw[<->, thick, dangerRed] (0.8, 0.25) -- (0.8, -0.45) node[midway, right=4pt, font=\sffamily\scriptsize\bfseries, text=dangerRed] {margin-bottom: 40px đã có hiệu lực!};
-  \draw[dashed, gray!60] (-0.2, -0.5) -- (5.2, -0.5);
+  \draw[<->, thick, dangerRed] (1.15, 1.42) -- (1.15, 0.48) node[midway, right=4pt, font=\sffamily\tiny\bfseries, text=dangerRed] {margin-bottom: 40px có hiệu lực!};
+  \draw[dashed, gray!60] (0.25, 0.45) -- (5.35, 0.45);
+
+  % Right: Method 2 (div block layout)
+  \node[font=\sffamily\footnotesize\bfseries, text=successGreen] at (9.3, 2.85) {Cách 2: Dùng thẻ <div> (block)};
+  \draw[fill=gray!6, draw=gray!45, rounded corners=2pt] (6.5, 0.1) rectangle (12.1, 2.55);
+  % Div Box 1 (full width minus margin-right: 10px)
+  \fill[red!75!black, rounded corners=1pt] (6.7, 1.80) rectangle (11.65, 2.35);
+  \node[anchor=west, text=white, font=\sffamily\footnotesize\bfseries] at (6.85, 2.075) {Box1 (width: 100\%, mr: 10px)};
+  % Vertical margin-bottom: 40px clearly pushes Box2 down
+  \draw[<->, thick, dangerRed] (9.3, 1.78) -- (9.3, 1.00) node[midway, fill=gray!6, inner sep=1.5pt, font=\sffamily\tiny\bfseries, text=dangerRed] {margin-bottom: 40px đẩy Box2 xuống};
+  % Div Box 2 (shifted right by margin-left: 20px)
+  \fill[green!65!black, rounded corners=1pt] (7.15, 0.42) rectangle (11.90, 0.98);
+  \node[anchor=west, text=white, font=\sffamily\footnotesize\bfseries] at (7.30, 0.70) {Box2 (ml: 20px, xếp dòng mới)};
 \end{tikzpicture}
 \end{browserWindow}
 
