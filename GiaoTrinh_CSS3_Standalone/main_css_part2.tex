@@ -2659,7 +2659,352 @@ Khó debug \& bảo trì & Dễ quên lý do phần tử bị dịch lệch nế
 \clearpage
 
 % ==============================================================================
-% 1.6 THUỘC TÍNH BOX-SIZING & CÔNG THỨC TÍNH TOÁN
+% 1.6 CHUYÊN ĐỀ SÂU: CSS MARGIN COLLAPSE (SỰ GỘP LỀ DỌC)
+% ==============================================================================
+\section{Chuyên Đề Sâu: CSS \csshint{margin collapse} (Sự Gộp Lề Dọc)}
+\label{sec:margin_collapse_deep_dive}
+
+Khi xây dựng bố cục bằng \codeinline{margin}, một trong những hiện tượng khiến người mới lập trình CSS bối rối nhất là \textbf{CSS Margin Collapse (Sự Gộp Lề)}. Hiểu rõ cơ chế này giúp bạn dự đoán chính xác khoảng cách thực tế trên trình duyệt và xử lý triệt để các lỗi lệch giao diện.
+
+\subsection{1. Margin Collapse Là Gì?}
+
+\begin{conceptBox}[Bản Chất Của Hiện Tượng Margin Collapse]
+\textbf{Margin Collapse (Sự gộp lề)} là hiện tượng các \codeinline{margin} theo \textbf{chiều dọc} (\codeinline{margin-top} và \codeinline{margin-bottom}) giữa hai phần tử gần nhau bị \textbf{gộp lại thành một lề duy nhất}, không cộng dồn như bạn tưởng, mà \textbf{lấy giá trị lớn hơn} trong hai margin.
+\end{conceptBox}
+
+\begin{tipBox}[Mẹo Nhớ Nhanh Quy Tắc Vàng]
+\textbf{``Hai margin gặp nhau -- chỉ giữ lại thằng lớn hơn!''} (hoặc lấy \textbf{tổng đại số} nếu có một giá trị dương và một giá trị âm).
+\end{tipBox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/css_margin_collapse_golden_rule.jpg}
+\caption{So sánh trực quan giữa lầm tưởng không gộp lề ($30\text{px} + 20\text{px} = 50\text{px}$) và thực tế trình duyệt xử lý bị gộp lề ($\max(30\text{px}, 20\text{px}) = 30\text{px}$) cùng Quy Tắc Vàng.}
+\label{fig:margin_collapse_golden_rule}
+\end{figure}
+
+\subsection{2. Khi Nào Xảy Ra Margin Collapse?}
+
+Hiện tượng gộp lề dọc xảy ra phổ biến nhất trong \textbf{hai kịch bản kinh điển} sau đây:
+
+\subsubsection*{Trường hợp 1: Giữa 2 phần tử kế nhau (liền kề theo chiều dọc)}
+
+Khi hai phần tử khối (\codeinline{block}) xếp chồng liên tiếp nhau theo chiều dọc, \codeinline{margin-bottom} của phần tử phía trên sẽ gặp trực tiếp \codeinline{margin-top} của phần tử phía dưới và bị gộp lại:
+
+\begin{codeWindow}[Ví Dụ 1: Gộp Lề Giữa 2 Phần Tử Anh Em Liền Kề Dọc]
+\begin{lstlisting}[language=HTML5]
+<div class="box1">Box1</div>
+<div class="box2">Box2</div>
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[language=CSS3]
+.box1 { margin-bottom: 40px; }
+.box2 { margin-top: 20px; }
+\end{lstlisting}
+\end{codeWindow}
+
+\noindent \textbf{Kết quả thực tế}: Khoảng cách giữa \codeinline{.box1} và \codeinline{.box2} bằng \textbf{\codeinline{40px}}, \textbf{không phải \codeinline{60px}} $\rightarrow$ \codeinline{margin-top} và \codeinline{margin-bottom} đã bị gộp lại thành $\max(40\text{px}, 20\text{px}) = 40\text{px}$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.34\linewidth]{figures/css_margin_collapse_siblings_40_20.png}
+\caption{Kết quả trình duyệt thực tế: \codeinline{Box1} có \codeinline{margin-bottom: 40px} và \codeinline{Box2} có \codeinline{margin-top: 20px} bị gộp lại, tạo ra khoảng cách thực tế đúng bằng \codeinline{40px}.}
+\label{fig:margin_collapse_siblings}
+\end{figure}
+
+\subsubsection*{Trường hợp 2: Giữa phần tử cha (\codeinline{.parent}) và phần tử con (\codeinline{.child})}
+
+Khi phần tử cha không có \codeinline{padding}, \codeinline{border} hay nội dung ngăn cách ở cạnh trên, \codeinline{margin-top} của phần tử con đầu tiên sẽ xuyên thủng cạnh trên của cha và đẩy cả khối cha đi xuống:
+
+\begin{codeWindow}[Ví Dụ 2: Gộp Lề Giữa Phần Tử Cha Và Phần Tử Con]
+\begin{lstlisting}[language=HTML5]
+<div class="parent">
+  <div class="child"></div>
+</div>
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[language=CSS3]
+.parent { background: yellow; }
+.child  { margin-top: 50px; }
+\end{lstlisting}
+\end{codeWindow}
+
+\noindent \textbf{Kết quả thực tế}: \codeinline{margin-top: 50px;} của \codeinline{.child} \textbf{đẩy luôn \codeinline{.parent} đi xuống}, không tạo khoảng cách nền vàng phía bên trong khối cha -- lề đã bị \term{collapse} thoát ra ngoài.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.52\linewidth]{figures/css_margin_collapse_parent_child.png}
+\caption{Minh họa lỗi gộp lề cha -- con trên trình duyệt: \codeinline{margin-top: 50px} của \codeinline{.child} đẩy luôn cả khối \codeinline{.parent} (nền vàng) tụt xuống dưới dòng chữ \textit{Vi du}, thay vì tạo khoảng hở bên trong \codeinline{.parent}.}
+\label{fig:margin_collapse_parent_child}
+\end{figure}
+
+\subsection{3. Quy Tắc Tính Toán Khi Gộp Margin}
+
+Trình duyệt áp dụng chính xác 3 quy tắc toán học sau khi gộp hai lề dọc gặp nhau:
+
+\begin{prettyTableBox}[Bảng Quy Tắc Gộp Margin Dọc]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{4.8cm} Z}
+\rowcolor{primaryBlue}
+\thd{Trường hợp} & \thd{Kết quả sau khi gộp} \\
+2 margin dọc gần nhau (cùng dương) & \textbf{Lấy giá trị lớn nhất} ($\max(a, b)$). Ví dụ: \codeinline{40px} và \codeinline{20px} $\rightarrow$ \codeinline{40px}. \\
+Cùng dấu âm & \textbf{Lấy lớn nhất về trị tuyệt đối, vẫn giữ dấu âm}. Ví dụ: \codeinline{-20px} và \codeinline{-10px} $\rightarrow$ \codeinline{-20px}. \\
+Một âm, một dương & \textbf{Cộng đại số lại với nhau}. Ví dụ: \codeinline{40px} và \codeinline{-15px} $\rightarrow$ \codeinline{25px}. \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsection{4. Cách Khắc Phục Margin Collapse (Đặc Biệt Là Gộp Cha -- Con)}
+
+Để ngăn chặn \codeinline{margin} của phần tử con tràn ra ngoài đẩy phần tử cha, bạn có \textbf{3 giải pháp chuẩn thực chiến}:
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=4pt, parsep=0pt]
+    \item \textbf{Cách 1 -- Thêm \codeinline{padding} hoặc \codeinline{border} cho phần tử cha}: Chỉ cần một lớp đệm mỏng hoặc đường viền (dù chỉ \codeinline{1px}) để tạo vách ngăn vật lý, \codeinline{margin} của phần tử con sẽ không còn đẩy cha đi nữa.
+\end{enumerate}
+
+\begin{codeWindow}[Cách 1: Dùng padding-top Hoặc border Cho Phần Tử Cha]
+\begin{lstlisting}[language=CSS3]
+.parent {
+  padding-top: 1px; /* Ngan margin con day cha di xuong */
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=4pt, parsep=0pt, start=2]
+    \item \textbf{Cách 2 -- Dùng \codeinline{overflow: hidden} hoặc \codeinline{overflow: auto} cho cha}: Buộc phần tử cha khởi tạo một \term{Block Formatting Context (BFC)} độc lập $\rightarrow$ ngăn hoàn toàn hiện tượng collapse thoát ra ngoài.
+\end{enumerate}
+
+\begin{codeWindow}[Cách 2: Tạo Block Formatting Context Bằng overflow]
+\begin{lstlisting}[language=CSS3]
+.parent {
+  overflow: hidden; /* Hoac overflow: auto; tao BFC ngan collapse */
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=4pt, parsep=0pt, start=3]
+    \item \textbf{Cách 3 -- Dùng Flexbox hoặc Grid}: Cơ chế dàn trang của Flexbox (và CSS Grid) xử lý lề theo quy tắc độc lập: \textbf{không bao giờ cho phép collapse margin} giữa phần tử con và phần tử cha (cũng như giữa các phần tử con với nhau).
+\end{enumerate}
+
+\begin{codeWindow}[Cách 3: Chuyển Phần Tử Cha Sang Flexbox Hoặc Grid]
+\begin{lstlisting}[language=CSS3]
+.parent {
+  display: flex;
+  flex-direction: column;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\subsubsection*{Ví dụ tổng hợp (HTML + CSS) \& Kết quả trực quan}
+
+\begin{codeWindow}[Ví Dụ Tổng Hợp: Khắc Phục Collapse Cha -- Con Bằng overflow: hidden]
+\begin{lstlisting}[language=HTML5]
+<div class="parent">
+  <div class="child">Noi dung</div>
+</div>
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[language=CSS3]
+.parent {
+  background: lightblue;
+  overflow: hidden; /* khac phuc collapse */
+}
+.child {
+  margin-top: 50px;
+  background: lightgreen;
+  height: 100px;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{browserWindow}[So Sánh Kết Quả: Trước Và Sau Khi Thêm overflow: hidden]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Left: Before fix (Collapsed)
+  \node[font=\sffamily\footnotesize\bfseries, text=dangerRed] at (2.8, 3.35) {CHƯA SỬA (Bị Margin Collapse)};
+  \draw[fill=gray!8, draw=gray!55, rounded corners=2pt] (0.2, 0.2) rectangle (5.4, 3.0);
+  \draw[dashed, dangerRed!75, thick] (0.2, 2.2) -- (5.4, 2.2);
+  \draw[<->, thick, dangerRed] (2.8, 2.98) -- (2.8, 2.22) node[midway, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize\bfseries, text=dangerRed] {margin-top: 50px đẩy cả .parent};
+  \fill[green!30!white, draw=green!55!black] (0.3, 0.5) rectangle (5.3, 2.2);
+  \node[anchor=north west, font=\sffamily\footnotesize\bfseries] at (0.45, 2.05) {Nội dung (.child)};
+  \node[font=\sffamily\scriptsize, text=dangerRed!85!black] at (2.8, 0.85) {(Nền lightblue của .parent bị che kín!)};
+
+  % Arrow between
+  \draw[->, line width=1.6pt, primaryBlue] (5.7, 1.6) -- (6.5, 1.6);
+
+  % Right: After fix (overflow: hidden)
+  \node[font=\sffamily\footnotesize\bfseries, text=successGreen] at (9.4, 3.35) {ĐÃ SỬA (overflow: hidden;)};
+  \draw[fill=gray!8, draw=gray!55, rounded corners=2pt] (6.8, 0.2) rectangle (12.0, 3.0);
+  % Parent lightblue box starts at top
+  \fill[cyan!22!white, draw=primaryBlue!65] (6.9, 0.45) rectangle (11.9, 2.9);
+  \draw[<->, thick, primaryBlue] (9.4, 2.88) -- (9.4, 2.12) node[midway, fill=cyan!15!white, inner sep=1.5pt, font=\sffamily\scriptsize\bfseries, text=primaryBlue] {50px nền lightblue (.parent)};
+  % Child lightgreen box inside
+  \fill[green!30!white, draw=green!55!black] (6.95, 0.48) rectangle (11.85, 2.1);
+  \node[anchor=north west, font=\sffamily\footnotesize\bfseries] at (7.1, 1.95) {Nội dung (.child)};
+  \node[font=\sffamily\scriptsize, text=successGreen!80!black] at (9.4, 0.85) {height: 100px nằm gọn trong .parent};
+\end{tikzpicture}
+\end{browserWindow}
+
+\begin{prettyTableBox}[Bảng Tổng Kết Nhanh Về Margin Collapse]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{5.0cm} Z}
+\rowcolor{primaryBlue}
+\thd{Câu hỏi} & \thd{Trả lời gọn} \\
+Margin collapse là gì? & Sự gộp margin dọc giữa 2 phần tử. \\
+Khi nào xảy ra? & Giữa 2 phần tử dọc liền kề, hoặc giữa phần tử cha -- con. \\
+Khoảng cách là bao nhiêu? & Lấy margin lớn hơn, không cộng dồn (trừ khi 1 âm, 1 dương). \\
+Cách sửa đơn giản? & Dùng \codeinline{overflow}, \codeinline{padding}, \codeinline{border}, hoặc \codeinline{display: flex}. \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsection{5. Bảy Lưu Ý Sống Còn Về Margin Collapse \& Phân Tích Thẻ \codeinline{<span>}}
+
+\subsubsection*{Lưu ý 1: Chỉ xảy ra với margin theo chiều dọc}
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt, parsep=0pt]
+    \item \codeinline{margin-top} và \codeinline{margin-bottom} có thể bị gộp lại.
+    \item \codeinline{margin-left} và \codeinline{margin-right} \textbf{không bao giờ bị gộp} -- chúng luôn luôn được \textbf{cộng dồn} với nhau.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/css_margin_collapse_vertical_vs_horizontal.jpg}
+\caption{Đối chiếu trực quan sự khác biệt sống còn: Margin chiều dọc bị gộp lề ($\max(30\text{px}, 20\text{px}) = 30\text{px}$), trong khi Margin chiều ngang không bị gộp mà cộng dồn hoàn toàn ($30\text{px} + 20\text{px} = 50\text{px}$).}
+\label{fig:margin_collapse_vert_vs_horiz}
+\end{figure}
+
+\noindent \textbf{Tình huống thực tế kinh điển với hai thẻ \codeinline{<span>}}: Giả sử bạn sử dụng hai phần tử HTML là \codeinline{<span>} để tạo hai hộp có margin và màu nền khác nhau như sau:
+
+\begin{codeWindow}[Ví Dụ Thực Tế: Margin Trên Hai Phần Tử Inline <span>]
+\begin{lstlisting}[language=HTML5]
+<span class="box1">Box1</span>
+<span class="box2">Box2</span>
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[language=CSS3]
+.box1 {
+  margin-bottom: 40px;
+  background-color: #c71616;
+  margin-right: 10px;
+}
+.box2 {
+  margin-left: 20px;
+  background-color: #4ec716;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.44\linewidth]{figures/css_margin_collapse_span_horizontal_30.png}
+\caption{Kết quả hiển thị thực tế của 2 thẻ \codeinline{<span>}: Khoảng cách ngang cộng dồn đúng bằng \codeinline{10px + 20px = 30px}, trong khi \codeinline{margin-bottom: 40px} bị bỏ qua và màu nền chỉ bọc sát chữ.}
+\label{fig:margin_collapse_span_30}
+\end{figure}
+
+\begin{noteBox}[Phân Tích Chi Tiết Hành Vi Của Đoạn Code \codeinline{<span>} Trên]
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt, parsep=0pt]
+    \item \textbf{\codeinline{<span>} là phần tử nội dòng (\term{inline element})}:
+    \begin{itemize}[leftmargin=1.3em, itemsep=1.5pt, parsep=0pt]
+        \item \codeinline{margin-top} và \codeinline{margin-bottom} \textbf{KHÔNG có tác dụng rõ rệt}.
+        \item \codeinline{margin-left} và \codeinline{margin-right} vẫn hoạt động bình thường.
+        \item Do đó, dòng \codeinline{margin-bottom: 40px;} sẽ \textbf{không tạo khoảng cách dọc} như bạn nghĩ, vì inline element không chiếm toàn bộ chiều cao khối độc lập.
+    \end{itemize}
+    \item \textbf{Khoảng cách ngang được cộng dồn hoàn toàn}: \codeinline{.box1} có \codeinline{margin-right: 10px;} và \codeinline{.box2} có \codeinline{margin-left: 20px;} $\Rightarrow$ Khoảng cách thực tế giữa \codeinline{"Box1"} và \codeinline{"Box2"} bằng \textbf{\codeinline{10px + 20px = 30px}} (không hề bị gộp!).
+    \item \textbf{Màu nền không hiển thị đầy đủ}: Do \codeinline{<span>} là inline element nên nền (\codeinline{\#c71616} và \codeinline{\#4ec716}) chỉ bọc sát quanh nội dung văn bản, không giãn ra thành hộp vuông vức như \codeinline{<div>}.
+\end{enumerate}
+\end{noteBox}
+
+\noindent \textbf{Cách khắc phục hoặc cải tiến ví dụ \codeinline{<span>}}:
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt, parsep=0pt]
+    \item \textbf{Cách 1}: Dùng \codeinline{display: inline-block;} kèm \codeinline{padding} để hiển thị như một khối nằm cùng hàng, giúp thấy rõ màu nền, margin và padding.
+    \item \textbf{Cách 2}: Dùng thẻ \codeinline{<div>} thay vì \codeinline{<span>} nếu bạn thực sự muốn tạo bố cục dạng hộp (\term{box layout}) xếp theo khối.
+\end{itemize}
+
+\begin{codeWindow}[Hai Cách Cải Tiến Bố Cục Cho Box1 Và Box2]
+\begin{lstlisting}[language=CSS3]
+/* Cach 1: Chuyen span sang inline-block de hien thi ro nen, padding, margin */
+.box1,
+.box2 {
+  display: inline-block;
+  padding: 10px;
+  color: white;
+}
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[language=HTML5]
+<!-- Cach 2: Dung the div thay vi span cho box layout -->
+<div class="box1">Box1</div>
+<div class="box2">Box2</div>
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{browserWindow}[Kết Quả Sau Khi Cải Tiến Bằng display: inline-block; padding: 10px;]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Box 1
+  \fill[red!75!black, rounded corners=1.5pt] (0, 0.3) rectangle (1.6, 1.15);
+  \node[text=white, font=\sffamily\footnotesize\bfseries] at (0.8, 0.725) {Box1};
+  % Horizontal margin gap 30px
+  \draw[<->, thick, primaryBlue] (1.65, 0.725) -- (3.05, 0.725) node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=primaryBlue] {10px + 20px = 30px};
+  % Box 2
+  \fill[green!65!black, rounded corners=1.5pt] (3.1, 0.3) rectangle (4.7, 1.15);
+  \node[text=white, font=\sffamily\footnotesize\bfseries] at (3.9, 0.725) {Box2};
+  % Bottom margin indicator now working
+  \draw[<->, thick, dangerRed] (0.8, 0.25) -- (0.8, -0.45) node[midway, right=4pt, font=\sffamily\scriptsize\bfseries, text=dangerRed] {margin-bottom: 40px đã có hiệu lực!};
+  \draw[dashed, gray!60] (-0.2, -0.5) -- (5.2, -0.5);
+\end{tikzpicture}
+\end{browserWindow}
+
+\begin{prettyTableBox}[Bảng Tóm Gọn Phân Tích Ví Dụ \codeinline{<span>}]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{L{4.2cm} L{4.6cm} Z}
+\rowcolor{primaryBlue}
+\thd{Vấn đề} & \thd{Nguyên nhân} & \thd{Cách khắc phục} \\
+\codeinline{margin-bottom} không thấy & \codeinline{<span>} là phần tử \codeinline{inline} & Dùng \codeinline{inline-block} hoặc đổi sang \codeinline{<div>} \\
+Màu nền không đủ rộng & \codeinline{inline} chỉ bọc sát nội dung chữ & Dùng thêm \codeinline{padding} hoặc chuyển sang \codeinline{block} \\
+Khoảng cách ngang ổn & \codeinline{margin-left}/\codeinline{right} hoạt động tốt & Đạt chuẩn (cộng dồn $10\text{px} + 20\text{px} = 30\text{px}$) \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsubsection*{Sáu lưu ý quan trọng còn lại về Margin Collapse (Lưu ý 2 -- 7)}
+
+\begin{conceptBox}[Danh Sách Kiểm Tra Toàn Diện (Lưu Ý 2 Đến Lưu Ý 7)]
+\begin{enumerate}[leftmargin=1.5em, itemsep=3.5pt, parsep=0pt, start=2]
+    \item \textbf{Margin giữa 2 phần tử liền kề bị gộp}: Khi \codeinline{.box1 \{ margin-bottom: 40px; \}} và \codeinline{.box2 \{ margin-top: 20px; \}} nằm kế nhau theo chiều dọc, khoảng cách thực tế chỉ là \textbf{\codeinline{40px}}, không phải \codeinline{60px}.
+    \item \textbf{Margin giữa phần tử cha và con cũng có thể bị gộp}: Nếu phần tử cha không có \codeinline{padding}, \codeinline{border}, hoặc nội dung nào khác xen vào cạnh trên/dưới, margin của con sẽ tràn ra ngoài và đẩy cha đi. \textbf{Cách khắc phục}: Thêm \codeinline{padding-top}, \codeinline{border}, hoặc \codeinline{overflow: hidden;} cho phần tử cha.
+    \item \textbf{Gộp cả margin âm}:
+    \begin{itemize}[leftmargin=1.3em, itemsep=1.5pt, parsep=0pt]
+        \item Nếu một phần tử có \codeinline{margin-top: -20px;} và phần kia có \codeinline{margin-bottom: -10px;} $\rightarrow$ kết quả là \textbf{\codeinline{-20px}} (lấy trị tuyệt đối lớn nhất, giữ dấu âm).
+        \item Nếu 1 giá trị âm, 1 giá trị dương $\rightarrow$ \textbf{cộng đại số} hai giá trị lại với nhau.
+    \end{itemize}
+    \item \textbf{Không xảy ra khi dùng \codeinline{flex}, \codeinline{grid}, \codeinline{absolute}, \codeinline{inline-block}}: Các phần tử đặt trong container có \codeinline{display: flex;} hoặc \codeinline{display: grid;}, phần tử có \codeinline{display: inline-block;}, hoặc phần tử con định vị \codeinline{position: absolute;} sẽ \textbf{không bao giờ bị margin collapse}.
+    \item \textbf{Collapse không ảnh hưởng đến chiều ngang (\term{horizontal layout})}: Bạn không cần lo lắng về hiện tượng gộp lề khi sắp xếp phần tử theo hàng ngang hoặc dùng \codeinline{margin-left} / \codeinline{margin-right}.
+    \item \textbf{Không gộp khi có nội dung xen giữa}: Nếu có bất kỳ phần tử hiển thị, ký tự văn bản, đường viền hay nội dung khác nằm chắn giữa 2 phần tử, hai margin dọc sẽ không thể tiếp xúc trực tiếp nên \textbf{không gộp được}.
+\end{enumerate}
+\end{conceptBox}
+
+\begin{prettyTableBox}[Bảng Tóm Gọn Mẹo Xử Lý Nhanh Margin Collapse]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{5.2cm} Z}
+\rowcolor{primaryBlue}
+\thd{Tình huống} & \thd{Cách xử lý nhanh} \\
+Gộp giữa cha và con & Thêm \codeinline{padding}, \codeinline{border}, hoặc \codeinline{overflow} cho cha \\
+Gộp giữa 2 phần tử kế nhau & Chấp nhận hành vi tự nhiên hoặc chỉ dùng \codeinline{margin-bottom} cho 1 bên \\
+Muốn triệt tiêu hoàn toàn & Dùng \codeinline{display: flex;} hoặc \codeinline{display: grid;} \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsection{6. Đọc Thêm: Chuẩn Hóa Hiện Đại Với \csshint{display: flow-root} \& \csshint{gap} (Phần Bổ Sung)}
+
+\begin{tipBox}[Kỹ Thuật Modern CSS Giúp Không Bao Giờ Gặp Lỗi Collapse]
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt, parsep=0pt]
+    \item \textbf{Dùng \codeinline{display: flow-root;} thay cho \codeinline{overflow: hidden;}}: Dùng \codeinline{overflow: hidden;} để chống gộp lề cha -- con đôi khi vô tình \textbf{cắt mất \codeinline{box-shadow}} hoặc làm ẩn menu xổ xuống (\term{dropdown}) thò ra ngoài hộp. Thuộc tính chuẩn hiện đại \codeinline{display: flow-root;} tạo ra một \term{Block Formatting Context (BFC)} hoàn toàn sạch sẽ, chặn đứng Margin Collapse mà \textbf{không hề gây tác dụng phụ cắt nội dung}.
+    \item \textbf{Nguyên tắc ``Margin Một Chiều'' (\term{Single-Direction Margin})}: Trong các dự án lớn, lập trình viên thường quy ước chỉ đẩy khoảng cách dọc theo \textbf{một hướng duy nhất} (chỉ dùng \codeinline{margin-bottom}, không đặt thêm \codeinline{margin-top}) hoặc chuyển sang dùng \codeinline{display: flex; flex-direction: column; gap: 24px;} để kiểm soát khoảng cách tuyệt đối mà không phải đau đầu tính toán gộp lề.
+\end{itemize}
+\end{tipBox}
+
+\clearpage
+
+% ==============================================================================
+% 1.7 THUỘC TÍNH BOX-SIZING & CÔNG THỨC TÍNH TOÁN
 % ==============================================================================
 \section{Thuộc Tính \csshint{box-sizing} \& Công Thức Tính Tổng Kích Thước Hộp}
 \label{sec:box_sizing_deep_dive}
