@@ -3633,8 +3633,255 @@ div {
     \]
 \end{itemize}
 
+\begin{browserWindow}[Sơ Đồ Đo Đạc Trực Quan 4 Lớp Không Gian Của Khối div (border-box)]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Margin 20px outer box (Outer 240x160)
+  \fill[warnBorder!14, draw=warnBorder, dashed, thick] (2.4, 0.25) rectangle (9.6, 2.85);
+  \node[anchor=north, font=\sffamily\tiny\bfseries, text=warnBorder!90!black] at (6.0, 2.82) {Margin: 20px (Outer Space = 240px $\times$ 160px)};
+  % Border 5px box (Layout 200x120)
+  \fill[black!85] (3.0, 0.55) rectangle (9.0, 2.45);
+  % Padding 10px inside border
+  \fill[successGreen!22] (3.18, 0.72) rectangle (8.82, 2.28);
+  % Content area (170x90)
+  \fill[primaryBlue!22, draw=primaryBlue, dashed] (3.48, 0.96) rectangle (8.52, 2.04);
+  \node[font=\sffamily\footnotesize\bfseries, text=primaryBlue] at (6.0, 1.50) {Content: 170px $\times$ 90px};
+  \draw[<->, thick, primaryBlue] (3.0, 0.08) -- (9.0, 0.08) node[midway, fill=white, inner sep=1.5pt, font=\sffamily\tiny\bfseries, text=primaryBlue] {Layout Width cố định đúng 200px};
+\end{tikzpicture}
+\end{browserWindow}
+
+\subsection{4. Thực Nghiệm Đối Chiếu Chi Tiết: Hộp 200px, Hộp 300px (\codeinline{BOXBOX}) \& Ví Dụ \codeinline{lightyellow}}
+
+Để thấy rõ sự khác biệt tận mắt trên trình duyệt, hãy phân tích 3 thí nghiệm thực tế sau:
+
+\subsubsection*{Thí nghiệm 1: Khối vuông \codeinline{200px × 200px} với \codeinline{padding: 20px} và \codeinline{border: 10px}}
+
+\begin{codeWindow}[Đối Chiếu Khối 200x200: content-box (260px) Vs border-box (200px)]
+\begin{lstlisting}[language=CSS3]
+/* Truong hop 1: content-box (mac dinh) -> Tong rong = 200 + 20*2 + 10*2 = 260px */
+.box-content {
+  width: 200px;
+  height: 200px;
+  padding: 20px;
+  border: 10px solid black;
+  box-sizing: content-box; /* mac dinh */
+}
+
+/* Truong hop 2: border-box -> Tong van la 200px, content con 200 - 40 - 20 = 140px */
+.box-border {
+  width: 200px;
+  height: 200px;
+  padding: 20px;
+  border: 10px solid black;
+  box-sizing: border-box;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{browserWindow}[Kết Quả So Sánh Trực Quan: Hộp 260px (content-box) Vs Hộp 200px (border-box)]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Left: content-box -> 260px
+  \node[font=\sffamily\footnotesize\bfseries, text=dangerRed] at (2.8, 3.05) {content-box (Thực tế: 260px $\times$ 260px)};
+  \fill[black!85] (0.5, 0.45) rectangle (5.1, 2.75);
+  \fill[warnBorder!22] (0.72, 0.67) rectangle (4.88, 2.53);
+  \fill[primaryBlue!18, draw=primaryBlue, dashed] (1.05, 0.98) rectangle (4.55, 2.22);
+  \node[font=\sffamily\scriptsize\bfseries, text=primaryBlue] at (2.8, 1.60) {Content: 200px};
+  \draw[<->, thick, dangerRed] (0.5, 0.22) -- (5.1, 0.22) node[midway, below=1pt, font=\sffamily\tiny\bfseries, text=dangerRed] {200 + 40 (padding) + 20 (border) = 260px};
+
+  % Right: border-box -> 200px
+  \node[font=\sffamily\footnotesize\bfseries, text=successGreen] at (9.2, 3.05) {border-box (Thực tế: đúng 200px $\times$ 200px)};
+  \fill[black!85] (7.45, 0.70) rectangle (10.95, 2.50);
+  \fill[warnBorder!22] (7.67, 0.92) rectangle (10.73, 2.28);
+  \fill[primaryBlue!18, draw=primaryBlue, dashed] (8.00, 1.22) rectangle (10.40, 1.98);
+  \node[font=\sffamily\scriptsize\bfseries, text=primaryBlue] at (9.2, 1.60) {Content: 140px};
+  \draw[<->, thick, successGreen] (7.45, 0.45) -- (10.95, 0.45) node[midway, below=1pt, font=\sffamily\tiny\bfseries, text=successGreen] {140 + 40 + 20 = đúng 200px!};
+\end{tikzpicture}
+\end{browserWindow}
+
+\subsubsection*{Thí nghiệm 2: Ảnh chụp trình duyệt thực tế (\codeinline{BOXBOX} -- \codeinline{width: 300px; padding: 20px; border: 5px solid black;})}
+
+\begin{codeWindow}[Code Thực Nghiệm Cho Khối BOXBOX: content-box (350px) Vs border-box (300px)]
+\begin{lstlisting}[language=CSS3]
+/* 1. Voi box-sizing: content-box -> Rong thuc te = 300 + 20*2 + 5*2 = 350px */
+.box-content-300 {
+  width: 300px;
+  padding: 20px;
+  border: 5px solid black;
+  box-sizing: content-box;
+}
+
+/* 2. Voi box-sizing: border-box -> Tong = 300px (Content = 300 - 40 - 10 = 250px) */
+.box-border-300 {
+  width: 300px;
+  padding: 20px;
+  border: 5px solid black;
+  box-sizing: border-box;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/css_box_sizing_content_box_350px.png}
+  \caption{\codeinline{content-box}: Khối bị phình rộng ra thành \textbf{350px} ($300 + 40 + 10$).}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/css_box_sizing_border_box_300px.png}
+  \caption{\codeinline{border-box}: Tổng chiều rộng khóa chặt đúng \textbf{300px} (vùng nội dung thu về \codeinline{250px}).}
+\end{subfigure}
+\caption{Ảnh chụp trình duyệt thực tế đối chiếu trực tiếp hai chế độ \codeinline{content-box} ($350\text{px}$) và \codeinline{border-box} ($300\text{px}$) trên cùng một khai báo \codeinline{width: 300px; padding: 20px; border: 5px solid black;}.}
+\label{fig:css_box_sizing_300_350_compare}
+\end{figure}
+
+\subsubsection*{Thí nghiệm 3: Ví dụ thực tế giúp nhớ ngay (\codeinline{300px × 200px}, nền \codeinline{lightyellow})}
+
+\begin{codeWindow}[Ví Dụ Thực Tế Giúp Nhớ Nhanh: Khối 300x200px Khóa Cứng Bằng border-box]
+\begin{lstlisting}[language=HTML5]
+<div class="box">Noi dung</div>
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[language=CSS3]
+.box {
+  width: 300px;
+  height: 200px;
+  padding: 20px;
+  border: 5px solid red;
+  box-sizing: border-box;
+  background: lightyellow;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\noindent \textbf{Giải thích}: Ở đây, kích thước khối hiển thị trên màn hình sẽ \textbf{chuẩn xác đúng \codeinline{300px × 200px}}, bất kể bạn thay đổi \codeinline{padding} hay \codeinline{border} bao nhiêu, vì ta đã áp dụng \codeinline{box-sizing: border-box;} (vùng lõi chữ bên trong tự co lại còn \codeinline{250px × 150px}).
+
+\begin{browserWindow}[Kết Quả Hiển Thị Thực Tế Của Ví Dụ Khối lightyellow (300px × 200px)]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % Outer red border (5px) with lightyellow bg
+  \fill[yellow!22!white, draw=dangerRed, line width=2.2pt] (3.0, 0.45) rectangle (9.0, 2.65);
+  % Inner content dashed box (padding 20px inside)
+  \draw[dashed, warnBorder] (3.55, 0.90) rectangle (8.45, 2.20);
+  \node[anchor=north west, font=\sffamily\footnotesize\bfseries] at (3.65, 2.12) {Nội dung};
+  \node[font=\sffamily\scriptsize, text=gray!75!black] at (6.0, 1.40) {Content tự co còn 250px $\times$ 150px};
+  % Dimension arrows
+  \draw[<->, thick, successGreen] (3.0, 0.18) -- (9.0, 0.18) node[midway, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize\bfseries, text=successGreen] {Tổng rộng đúng 300px};
+  \draw[<->, thick, successGreen] (9.28, 0.45) -- (9.28, 2.65) node[midway, right=2pt, font=\sffamily\scriptsize\bfseries, text=successGreen] {Tổng cao đúng 200px};
+\end{tikzpicture}
+\end{browserWindow}
+
+\subsection{5. Lưu Ý Thực Chiến, Khi Nào Chọn \csshint{content-box} \& Các Lỗi Thường Gặp}
+
+\subsubsection*{Thiết lập toàn cục khuyên dùng cho mọi dự án thực tế}
+
+\begin{codeWindow}[Thiết Lập Toàn Cục border-box Cho Mọi Phần Tử Và Phần Tử Giả]
+\begin{lstlisting}[language=CSS3]
+/* Cach co ban */
+* {
+  box-sizing: border-box;
+}
+
+/* Best practice hien dai: bao phu ca ::before va ::after */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+\end{lstlisting}
+\end{codeWindow}
+
+\begin{warnBox}[Những Lưu Ý Sống Còn Khi Làm Việc Với \codeinline{box-sizing}]
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt, parsep=0pt]
+    \item \textbf{Mặc định luôn là \codeinline{content-box}}: Nếu bạn không đặt rõ \codeinline{box-sizing}, trình duyệt sẽ mặc định dùng \codeinline{content-box}, khiến kích thước phần tử luôn lớn hơn bạn tưởng.
+    \item \textbf{Cạm bẫy \codeinline{width: 100\%} + \codeinline{padding}}: Khi đặt \codeinline{width: 100\%} kèm \codeinline{padding} mà quên \codeinline{border-box}, tổng chiều rộng sẽ thành \codeinline{100\% + padding} và \textbf{tràn ra khỏi khung chứa}, sinh ra thanh cuộn ngang (\term{horizontal scroll}) khó chịu.
+    \item \textbf{Cẩn thận khi trộn lẫn (\term{mix}) \codeinline{content-box} và \codeinline{border-box}}: Nếu container cha dùng \codeinline{content-box} còn phần tử con lại dùng \codeinline{border-box} (hoặc ngược lại), việc căn chỉnh sẽ rất dễ rối loạn do hai cách tính khác nhau. \textbf{Giải pháp}: Luôn đồng nhất một quy chuẩn trong toàn bộ layout hoặc module.
+    \item \textbf{Khi nào nên chọn \codeinline{content-box}?}: Chỉ chọn khi bạn \textbf{cố tình cần vùng lõi nội dung đúng một kích thước cố định tuyệt đối} -- ví dụ khung ảnh, khung văn bản cố định, hoặc ô \codeinline{<textarea>} cần chính xác \codeinline{width: 500px} để khớp chuẩn kích thước nhập liệu phía backend. Tuy nhiên, trong hầu hết tình huống thiết kế giao diện, \codeinline{border-box} vẫn dễ kiểm soát hơn rất nhiều.
+\end{enumerate}
+\end{warnBox}
+
+\begin{browserWindow}[Minh Họa Cạm Bẫy Kinh Điển: width: 100\% + padding: 20px Khi Quên border-box]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Left: content-box overflow
+  \node[font=\sffamily\footnotesize\bfseries, text=dangerRed] at (2.8, 2.35) {Quên border-box (Tràn khung!)};
+  \draw[fill=gray!8, draw=gray!65, thick] (0.3, 0.55) rectangle (4.7, 2.05);
+  \node[anchor=north west, font=\sffamily\tiny, text=gray!75!black] at (0.38, 2.00) {Container cha (100\%)};
+  % Child overflowing right
+  \fill[dangerRed!25, draw=dangerRed, thick] (0.35, 0.78) rectangle (5.45, 1.55);
+  \node[font=\sffamily\tiny\bfseries, text=dangerRed] at (2.9, 1.16) {width: 100\% + padding: 40px $\rightarrow$ TRÀN!};
+  \draw[<->, thick, dangerRed] (4.72, 0.35) -- (5.45, 0.35) node[midway, below=1pt, font=\sffamily\tiny\bfseries, text=dangerRed] {Tràn ngang!};
+
+  % Right: border-box fits cleanly
+  \node[font=\sffamily\footnotesize\bfseries, text=successGreen] at (9.2, 2.35) {Có border-box (Khớp khít 100\%!)};
+  \draw[fill=gray!8, draw=gray!65, thick] (6.8, 0.55) rectangle (11.6, 2.05);
+  \node[anchor=north west, font=\sffamily\tiny, text=gray!75!black] at (6.88, 2.00) {Container cha (100\%)};
+  \fill[successGreen!22, draw=successGreen, thick] (6.85, 0.78) rectangle (11.55, 1.55);
+  \node[font=\sffamily\tiny\bfseries, text=successGreen!85!black] at (9.2, 1.16) {width: 100\% (đã gồm padding) -- VỪA KHÍT!};
+\end{tikzpicture}
+\end{browserWindow}
+
+\begin{noteBox}[Hình Dung Nhanh Cấu Trúc CSS Box Model (4 Lớp Từ Ngoài Vào Trong)]
+\centering
+\begin{minipage}{0.68\linewidth}
+\ttfamily\small
++------------------------------+  <-- Margin (ngoai cung)\\
+| \hspace*{5.2em} Margin \hspace*{5.2em} |\\
+| \ +------------------------+ \ |\\
+| \ | \hspace*{3.8em} Border \hspace*{3.8em} | \ |\\
+| \ | \ +------------------+ \ | \ |\\
+| \ | \ | \hspace*{2.2em} Padding \hspace*{2.2em} | \ | \ |\\
+| \ | \ | \ +------------+ \ | \ | \ |\\
+| \ | \ | \ | \ Content \ \ | \ | \ | \ |\\
+| \ | \ | \ +------------+ \ | \ | \ |\\
+| \ | \ +------------------+ \ | \ |\\
+| \ +------------------------+ \ |\\
++------------------------------+
+\end{minipage}
+\end{noteBox}
+
+\begin{prettyTableBox}[Bảng Tổng Hợp Các Lỗi Thường Gặp Với box-sizing \& Cách Khắc Phục]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{4.0cm} L{4.8cm} Z}
+\rowcolor{primaryBlue}
+\thd{Tình huống lỗi} & \thd{Nguyên nhân} & \thd{Cách khắc phục} \\
+Layout bị tràn chiều ngang (\term{horizontal scroll}) & Dùng \codeinline{content-box}, rồi thêm \codeinline{padding}, khiến tổng chiều rộng vượt mức \codeinline{100\%} & Dùng \codeinline{box-sizing: border-box;} \\
+\codeinline{padding} làm bể khung bố cục & Quên rằng \codeinline{padding} cộng dồn ra ngoài \codeinline{content} khi đang ở chế độ \codeinline{content-box} & Chuyển sang \codeinline{border-box} hoặc tính trừ lại kích thước \\
+Bố cục khó căn chỉnh hàng ngang & Các phần tử con dùng hỗn hợp hai chế độ \codeinline{box-sizing} khác nhau & Thống nhất toàn bộ hệ thống là \codeinline{border-box} \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\begin{prettyTableBox}[Bảng Tổng Kết Nhanh: content-box (Mặc Định) Vs border-box (Khuyên Dùng)]
+\rowcolors{2}{white}{primaryBlue!4}
+\begin{tabularx}{\linewidth}{>{\bfseries\color{primaryBlue}}L{3.8cm} L{4.6cm} Z}
+\rowcolor{primaryBlue}
+\thd{Tiêu chí} & \thd{\codeinline{content-box} (Mặc định)} & \thd{\codeinline{border-box} (Khuyên dùng)} \\
+\codeinline{width}/\codeinline{height} là gì? & Chỉ tính riêng vùng nội dung (\codeinline{content}) & Bao gồm trọn \codeinline{content + padding + border} \\
+Tổng kích thước thực tế & \codeinline{w + padding + border} (phình to) & Chính là \codeinline{width} bạn đã khai báo (giữ nguyên) \\
+Dễ thiết kế layout? & \textbf{Khó} -- vì phải cộng trừ thủ công & \textbf{Rất dễ} -- vì \codeinline{width} đã bao hết mọi thứ \\
+\end{tabularx}
+\end{prettyTableBox}
+
+\subsection{6. Đọc Thêm: Kỹ Thuật Kế Thừa \csshint{box-sizing: inherit} Chuẩn Kiến Trúc (Phần Bổ Sung)}
+
+\begin{tipBox}[Mẹo Nâng Cao Từ Paul Irish \& CSS-Tricks Khi Tích Hợp Thư Viện Ngoài]
+Thay vì ép cứng \codeinline{box-sizing: border-box;} trực tiếp lên mọi thẻ bằng \codeinline{*}, nhiều hệ thống lớn sử dụng mẫu \textbf{kế thừa từ thẻ gốc \codeinline{html}} như dưới đây. Cách viết này vẫn đảm bảo $100\%$ dự án mặc định dùng \codeinline{border-box}, nhưng nếu một thành phần hay thư viện bên thứ ba cần riêng \codeinline{content-box}, bạn chỉ cần đặt \codeinline{box-sizing: content-box;} cho khối bọc ngoài của thành phần đó thì toàn bộ con bên trong nó sẽ tự kế thừa theo mà không bị xung đột!
+\end{tipBox}
+
+\begin{codeWindow}[Mẫu Reset Box-Sizing Kế Thừa An Toàn Cho Dự Án Quy Mô Lớn]
+\begin{lstlisting}[language=CSS3]
+html {
+  box-sizing: border-box;
+}
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+\end{lstlisting}
+\end{codeWindow}
+
 % ==============================================================================
-% 1.5 BA LƯU Ý SỐNG CÒN CỦA CSS BOX MODEL
+% 1.9 BA LƯU Ý SỐNG CÒN CỦA CSS BOX MODEL
 % ==============================================================================
 \section{Ba Lưu Ý Sống Còn Khi Làm Việc Với CSS Box Model}
 \label{sec:box_model_vital_notes}
