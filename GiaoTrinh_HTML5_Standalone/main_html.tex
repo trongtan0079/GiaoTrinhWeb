@@ -776,21 +776,21 @@
             {\large \sffamily \color{white!95} Từ Nền Tảng Web, Môi Trường Dev Đến Semantic HTML5, Forms \& A11y}
         };
 
-        \node[anchor=north west] at ($(current page.north west)+(2.2cm,-9.4cm)$) {
+        \node[anchor=north] at ($(current page.north)+(0,-8.7cm)$) {
             \begin{tcolorbox}[
                 on line,
                 colback=white,
                 colframe=primaryBlue!40,
                 boxrule=1.2pt,
                 arc=16pt,
-                left=16pt, right=16pt, top=8pt, bottom=8pt,
+                left=14pt, right=14pt, top=8pt, bottom=8pt,
                 drop shadow=black!12!white
             ]
-                {\sffamily \bfseries \small \color{primaryBlue}
-                \textcolor{accentOrange}{\rule{5pt}{5pt}}\; Kiến Trúc Web \quad$\bullet$\quad 
-                \textcolor{accentOrange}{\rule{5pt}{5pt}}\; Semantic HTML5 \quad$\bullet$\quad 
-                \textcolor{accentOrange}{\rule{5pt}{5pt}}\; Forms \& A11y \quad$\bullet$\quad 
-                \textcolor{accentOrange}{\rule{5pt}{5pt}}\; Multimedia \& SEO}
+                {\sffamily \bfseries \footnotesize \color{primaryBlue}
+                \textcolor{accentOrange}{\rule{4.5pt}{4.5pt}}\; Kiến Trúc Web \;\;$\bullet$\;\;
+                \textcolor{accentOrange}{\rule{4.5pt}{4.5pt}}\; Semantic HTML5 \;\;$\bullet$\;\;
+                \textcolor{accentOrange}{\rule{4.5pt}{4.5pt}}\; Forms \& A11y \;\;$\bullet$\;\;
+                \textcolor{accentOrange}{\rule{4.5pt}{4.5pt}}\; Multimedia \& SEO}
             \end{tcolorbox}
         };
 
@@ -811,12 +811,12 @@
             \end{tcolorbox}
         };
 
-        \node[anchor=south west] at ($(current page.south west)+(2.2cm,1.9cm)$) {
+        \node[anchor=south west, align=left] at ($(current page.south west)+(2.2cm,1.9cm)$) {
             {\sffamily \bfseries \small \color{primaryBlue} ĐỘI NGŨ BIÊN SOẠN WEB} \\
             {\sffamily \scriptsize \color{codeComment} Tài liệu lưu hành nội bộ}
         };
 
-        \node[anchor=south east] at ($(current page.south east)+(-2.2cm,1.9cm)$) {
+        \node[anchor=south east, align=right] at ($(current page.south east)+(-2.2cm,1.9cm)$) {
             {\sffamily \bfseries \small \color{primaryBlue} NĂM 2026} \\
             {\sffamily \scriptsize \color{codeComment} Phiên bản Standalone}
         };
@@ -870,7 +870,52 @@
 \renewcommand{\contentsname}{MỤC LỤC TÀI LIỆU HTML5}
 \setcounter{tocdepth}{2}
 
+\makeatletter
+\renewcommand{\tableofcontents}{%
+  \chapter*{\contentsname}%
+  \vspace{-8pt}%
+  \noindent{\sffamily\small\color{codeComment}\itshape
+   Giáo Trình Chuyên Sâu HTML5 \textendash{} Kiến Trúc Web, Semantic HTML5, Forms \& Accessibility}%
+  \par\vspace{14pt}%
+  \@starttoc{toc}%
+}
+\makeatother
+
+\contentsmargin{2.2em}
+
+\titlecontents{part}[0pt]
+  {\addvspace{18pt}\sffamily\large\bfseries\color{primaryBlue}}
+  {}
+  {}
+  {\hfill\textbf{\color{primaryBlue}\contentspage}}
+  [\addvspace{5pt}{\color{primaryBlue!25}\hrule height 0.8pt}\addvspace{6pt}]
+
+\titlecontents{chapter}[0pt]
+  {\addvspace{12pt}\sffamily\normalsize\bfseries\color{darkText}}
+  {\textcolor{primaryBlue}{Chương\ \thecontentslabel:\enskip}}
+  {\textcolor{primaryBlue}{}}
+  {\enspace\titlerule*[0.5pc]{\textcolor{primaryBlue!30}{.}}\enspace\textbf{\color{primaryBlue}\contentspage}}
+  [\addvspace{3pt}]
+
+\titlecontents{section}[1.8em]
+  {\addvspace{4pt}\sffamily\normalsize\color{darkText}}
+  {\textcolor{primaryBlue}{\bfseries\thecontentslabel}\enskip}
+  {\textcolor{darkText}{}}
+  {\enspace\titlerule*[0.5pc]{\textcolor{gray!35}{.}}\enspace\textcolor{darkText}{\contentspage}}
+  [\addvspace{1pt}]
+
+\titlecontents{subsection}[3.8em]
+  {\addvspace{1.5pt}\sffamily\small\color{darkText!75}}
+  {\textcolor{secondaryTeal!80}{\thecontentslabel}\enskip}
+  {\textcolor{darkText!75}{}}
+  {\enspace\titlerule*[0.5pc]{\textcolor{gray!22}{.}}\enspace\textcolor{darkText!70}{\contentspage}}
+  []
+
+\begingroup
+\setlength{\parskip}{0pt}
+\pagestyle{plain}
 \tableofcontents
+\endgroup
 \clearpage
 
 % ==============================================================================
